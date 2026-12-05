@@ -6,7 +6,7 @@
 <title>내 기프티콘 보관함</title>
 <meta name="theme-color" content="#1A4862">
 <link rel="stylesheet" href="fonts/pretendardvariable-dynamic-subset.css">
-<link rel="stylesheet" href="fonts/nanum-pen-script.css">
+<link rel="stylesheet" href="fonts/berry.css">
 <meta name="description" content="받은 기프티콘을 모아두고 유효기간을 알림·캘린더로 챙겨줘요">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -78,7 +78,7 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
 /* 캘린더 — 핀터레스트 다이어리 느낌 */
-:root{--paper:#FFFEF8;--grid:#E4E8C8;--blush:#F2D4CF;--pen:"Nanum Pen Script",cursive}
+:root{--paper:#FFFEF8;--grid:#E4E8C8;--blush:#F2D4CF;--pen:"Ownglyph BERRY RW",cursive}
 @media (prefers-color-scheme: dark){:root{--paper:#142A36;--grid:#2A4756;--blush:#6B4A50}}
 .board{position:relative;margin:2px -4px 14px;padding:26px 10px 14px;border-radius:24px;overflow:hidden;
   background:repeating-linear-gradient(135deg,#0000 0 14px,#1A48620b 14px 15px),linear-gradient(160deg,var(--lime),var(--soft) 55%,var(--blush))}
@@ -91,7 +91,7 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .calhead .ttl{text-align:center;line-height:1}
 .calhead .ttl b{display:block;font-size:2.5rem;font-weight:800;letter-spacing:-.04em;color:var(--teal)}
 @media (prefers-color-scheme: dark){.calhead .ttl b{color:var(--lime)}}
-.calhead .ttl span{font-family:var(--pen);font-size:1.35rem;color:var(--sub)}
+.calhead .ttl span{font-family:var(--pen);font-size:1.15rem;color:var(--sub)}
 .calhead button{border:0;background:var(--soft);color:var(--text);border-radius:50%;width:36px;height:36px;font-size:1.2rem}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--grid);border-left:1px solid var(--grid);margin-bottom:2px}
 .cal>*{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);min-width:0}
@@ -102,14 +102,14 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .cal .d .n{position:absolute;top:3px;left:4px;z-index:1;font-variant-numeric:tabular-nums}
 .cal .d.img .n{background:var(--paper);color:var(--text);border-radius:6px;padding:0 3px}
 .cal .d.today{background-color:var(--lime);color:var(--teal)}
-.cal .d.today:not(.has)::after{content:"오늘";position:absolute;left:0;right:0;bottom:4px;text-align:center;font-family:var(--pen);font-size:1.05rem;color:var(--teal)}
+.cal .d.today:not(.has)::after{content:"오늘";position:absolute;left:0;right:0;bottom:4px;text-align:center;font-family:var(--pen);font-size:.9rem;color:var(--teal)}
 .cal .d.today .br{color:var(--teal)}
 .cal .d.today .n{background:var(--teal);color:var(--lime);border-radius:6px;padding:0 3px}
 .cal .d.sel{box-shadow:inset 0 0 0 2px var(--accent)}
 .cal .d .em{position:absolute;inset:16px 0 14px;display:grid;place-items:center;font-size:1.25rem}
-.cal .d .br{position:absolute;left:1px;right:1px;bottom:2px;text-align:center;font-family:var(--pen);font-size:.95rem;line-height:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d .br{position:absolute;left:1px;right:1px;bottom:2px;text-align:center;font-family:var(--pen);font-size:.8rem;line-height:1.1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal .d .more{position:absolute;right:3px;top:3px;z-index:1;background:var(--teal);color:var(--lime);border-radius:999px;font-size:.6rem;font-weight:700;padding:0 5px}
-.cal .d .tg{position:absolute;right:2px;bottom:1px;z-index:1;font-family:var(--pen);font-size:1rem;line-height:1;padding:1px 4px;border-radius:6px;background:var(--paper)}
+.cal .d .tg{position:absolute;right:2px;bottom:1px;z-index:1;font-family:var(--pen);font-size:.78rem;line-height:1.1;padding:1px 4px;border-radius:6px;background:var(--paper)}
 .cal .d .tg.urgent{color:var(--red)}.cal .d .tg.soon{color:var(--orange)}
 .cal .d.img .br{display:none}
 .cal .d.off{filter:grayscale(1);opacity:.6}
@@ -118,7 +118,7 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .cal .x.p1{background:repeating-linear-gradient(90deg,var(--soft) 0 6px,#0000 6px 12px)}
 .cal .x.p2{background:radial-gradient(var(--grid) 1.6px,#0000 2px) 0 0/10px 10px}
 .cal .x.p3{background:var(--blush);opacity:.45}
-.calnote{font-family:var(--pen);font-size:1.2rem;color:var(--sub);text-align:center;margin:8px 0 0}
+.calnote{font-family:var(--pen);font-size:1.02rem;color:var(--sub);text-align:center;margin:8px 0 0}
 .list .li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:6px;width:100%;text-align:left}
 .list .li .t{width:46px;height:46px;border-radius:10px;background:var(--soft) center top/cover;flex:none;display:grid;place-items:center}
 .list .li .x{flex:1;min-width:0}
