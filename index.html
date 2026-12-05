@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="fonts/berry.css">
 <meta name="description" content="받은 기프티콘을 모아두고 유효기간을 알림·캘린더로 챙겨줘요">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="기프티콘함">
@@ -77,6 +77,7 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
+header h1 .logo{width:36px;height:36px;object-fit:contain;vertical-align:-8px;margin-right:6px}
 /* 가족 공유 */
 .row2{display:flex;gap:8px}.row2 .f{flex:1;min-width:0}.row2 .btn{flex:none}
 .famcode b{font-size:1.15rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -216,7 +217,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 <body>
 <header>
   <div class="wrap">
-    <h1>🎁 내 기프티콘 보관함<small id="sub">유효기간, 이제 놓치지 마세요</small></h1>
+    <h1><img class="logo" src="logo-mark.png" alt="" width="36" height="36">내 기프티콘 보관함<small id="sub">유효기간, 이제 놓치지 마세요</small></h1>
   </div>
 </header>
 
