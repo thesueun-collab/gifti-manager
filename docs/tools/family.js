@@ -60,10 +60,22 @@ const S = __dirname + '/';
   A.on('dialog', d => d.accept());
   await A.screenshot({ path: S + 'fam-A-set.png', fullPage: true });
   console.log('A code', await A.textContent('#famCodeShow'));
-  // a1 수정 화면에서 가족 보관함 체크 확인 후 저장
-  await A.click('nav.tabs [data-tab=list]'); await A.click('.gc[data-id=a1]'); await A.click('#detEdit');
-  console.log('share row visible', await A.isVisible('#fShareRow'), 'checked', await A.isChecked('#fShare'));
-  await A.check('#fShare'); await A.click('#editSave'); await A.waitForTimeout(800);
+  // 상세 화면의 '보관함에 넣기' 버튼으로 a1 넣기
+  await A.click('nav.tabs [data-tab=list]'); await A.click('.gc[data-id=a1]');
+  console.log('detail share btn', await A.textContent('#detShare'));
+  await A.click('#detShare'); await A.waitForTimeout(800);
+  console.log('after share btn', await A.textContent('#detUnshare'));
+  await A.screenshot({ path: S + 'fam-A-detail.png' });
+  await A.evaluate(() => $('#detDlg').close());
+  // 설정 → 하나씩 골라 넣기로 a2 넣었다가 a1 빼기 시험
+  await A.click('nav.tabs [data-tab=set]'); await A.click('#famPick'); await A.waitForTimeout(300);
+  console.log('pick list', await A.evaluate(() => [...document.querySelectorAll('#pickList input')].map(i => i.value + ':' + i.checked).join(',')));
+  await A.check('#pickList input[value=a2]');
+  await A.screenshot({ path: S + 'fam-A-pick.png' });
+  await A.click('#pickSave'); await A.waitForTimeout(800);
+  console.log('server after pick', Object.keys(groups.ABCD2345EFGH.items).map(k => k + (groups.ABCD2345EFGH.items[k].deleted ? '(del)' : '')).join(','));
+  await A.click('#famPick'); await A.uncheck('#pickList input[value=a2]'); await A.click('#pickSave'); await A.waitForTimeout(800);
+  console.log('server after unpick a2', Object.keys(groups.ABCD2345EFGH.items).map(k => k + (groups.ABCD2345EFGH.items[k].deleted ? '(del)' : '')).join(','));
   // 새 기프티콘은 기본으로 공유 체크
   await A.evaluate(() => openEdit(null)); console.log('new item default share', await A.isChecked('#fShare')); await A.evaluate(() => $('#editDlg').close());
 
@@ -90,7 +102,7 @@ const S = __dirname + '/';
   await B.evaluate(() => syncNow()); await B.waitForTimeout(800);
   console.log('B after delete', JSON.stringify(await B.evaluate(async () => (await GB.allItems()).map(i => i.id))));
   // 서버에 a2(공유 안 한 것)가 올라갔는지
-  console.log('server items', Object.keys(groups.ABCD2345EFGH.items), 'a2 on server?', 'a2' in groups.ABCD2345EFGH.items);
+  console.log('A a2 still local & unshared', JSON.stringify(await A.evaluate(async () => { const i = (await GB.allItems()).find(x => x.id === 'a2'); return i && { shared: i.shared }; })));
   // 나가기
   await B.click('nav.tabs [data-tab=set]'); await B.click('#famLeave'); await B.waitForTimeout(500);
   console.log('B left, members', JSON.stringify(groups.ABCD2345EFGH.members.map(m => m.nick)));

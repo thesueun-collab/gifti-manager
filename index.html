@@ -82,6 +82,12 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .famcode b{font-size:1.15rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--text)}
 .fammem span{display:inline-block;background:var(--soft);color:var(--text);border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0;font-size:.85rem}
 .gc .fam{position:absolute;top:8px;right:8px;background:var(--paper,#fff);border-radius:999px;padding:1px 7px;font-size:.75rem;box-shadow:0 1px 4px #0003;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picklist{max-height:55vh;overflow:auto;margin:6px 0 10px}
+.picklist label{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.picklist input{width:20px;height:20px;flex:none;accent-color:var(--teal)}
+.picklist .t{width:40px;height:40px;border-radius:8px;background:var(--soft) center top/cover;flex:none;display:grid;place-items:center}
+.picklist .x{flex:1;min-width:0}.picklist .x b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.picklist .x small{color:var(--sub)}
+.famtoggle{margin:10px 0 0}
 /* 바로 쓰기 화면 */
 .useview{position:fixed;inset:0;z-index:210;background:#fff;color:#1A4862;display:flex;flex-direction:column}
 .uv-top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 6px}
@@ -278,6 +284,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <div class="btns" style="margin-top:8px">
           <button class="btn pri" id="famInvite">초대하기</button>
           <button class="btn" id="famSync">지금 맞추기</button>
+          <button class="btn" id="famPick">하나씩 골라 넣기</button>
           <button class="btn" id="famShareAll">지금 있는 기프티콘 모두 넣기</button>
         </div>
         <div class="btns" style="margin-top:8px"><button class="btn ghost" id="famLeave">보관함에서 나가기</button></div>
@@ -396,6 +403,14 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 </dialog>
 
 <!-- 금액권 일부 사용 -->
+<dialog id="pickSheet" class="sheet">
+  <h3>👪 가족 보관함에 넣을 기프티콘</h3>
+  <p class="hint" style="margin-top:-6px">넣을 것을 골라주세요 · 이미 넣은 건 체크를 빼면 가족 보관함에서 빠져요</p>
+  <div class="picklist" id="pickList"></div>
+  <button class="btn pri wide" id="pickSave">저장</button>
+  <button class="btn ghost wide" id="pickCancel">닫기</button>
+</dialog>
+
 <dialog id="spendSheet" class="sheet">
   <h3>얼마 썼어요?</h3>
   <p class="hint" style="margin-top:-6px">지금 남은 금액 <b id="spendBal"></b></p>

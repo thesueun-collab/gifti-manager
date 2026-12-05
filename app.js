@@ -448,6 +448,7 @@ function openDetail(id) {
     ${it.code ? `<div class="code"><span>${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</span><button id="copyCode">복사</button></div>` : ''}
     ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
     ${it.shared ? `<p class="hint">👪 ${esc((state.family && state.family.name) || '가족')} 보관함에 있어요${it.sharedBy ? ` · 마지막으로 ${esc(it.sharedBy)}님이 바꿨어요` : ''}</p>` : ''}
+    ${state.family ? (it.shared ? '<button class="btn wide famtoggle" id="detUnshare">👪 가족 보관함에서 빼기</button>' : `<button class="btn pri wide famtoggle" id="detShare">👪 ${esc(state.family.name)} 보관함에 넣기</button>`) : ''}
     <button class="btn danger wide" id="detDel">삭제</button>`;
   $('#detUse').textContent = it.used ? '사용 안 함으로 되돌리기' : '✅ 사용 완료';
   $('#detCal').hidden = !it.expiry;
@@ -460,6 +461,15 @@ $('#detBody').addEventListener('click', async e => {
   if (e.target.id === 'detImg') showFull(imgURL(it));
   if (e.target.id === 'copyCode') {
     try { await navigator.clipboard.writeText(it.code); toast('쿠폰 번호를 복사했어요'); } catch { toast('복사하지 못했어요'); }
+  }
+  if (e.target.id === 'detShare') {
+    await setShared(it, true);
+    toast(`${state.family.name} 보관함에 넣었어요 👪`); openDetail(it.id);
+  }
+  if (e.target.id === 'detUnshare') {
+    if (!confirm('가족 보관함에서 뺄까요?\n내 보관함에는 남고, 가족 보관함에서만 지워져요.')) return;
+    await setShared(it, false);
+    toast('가족 보관함에서 뺐어요'); openDetail(it.id);
   }
   if (e.target.id === 'detExtend') openExtend(it);
   if (e.target.id === 'detSpend') openSpend(it);
@@ -885,6 +895,42 @@ $('#famJoin').onclick = async () => {
     await renderFamily();
   } catch (e) { famErr(e); }
 };
+// 한 개를 가족 보관함에 넣거나 빼기
+async function setShared(it, on) {
+  if (on) { it.shared = true; delete it.imgSynced; await saveItem(it); }
+  else {
+    it.shared = false; delete it.sharedBy; delete it.imgSynced; delete it.sharedAt;
+    await GB.putItem(it); FAM.pushDelete(it.id);
+  }
+  state.items = await GB.allItems(); render();
+}
+function openPick() {
+  const its = state.items.filter(i => status(i) === 'active' || i.shared)
+    .sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999'));
+  $('#pickList').innerHTML = its.length ? its.map(it => {
+    const u = imgURL(it), dd = ddInfo(it);
+    return `<label><input type="checkbox" value="${it.id}" ${it.shared ? 'checked' : ''}>
+      <span class="t" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</span>
+      <span class="x"><b>${esc(GB.label(it))}</b><small>${fmt(it.expiry)} · ${dd.txt}${it.shared && it.sharedBy ? ` · 👪 ${esc(it.sharedBy)}` : ''}</small></span></label>`;
+  }).join('') : '<p class="hint">넣을 기프티콘이 없어요.</p>';
+  $('#pickSheet').showModal();
+}
+$('#famPick').onclick = openPick;
+$('#pickCancel').onclick = () => $('#pickSheet').close();
+$('#pickSave').onclick = async () => {
+  const boxes = [...document.querySelectorAll('#pickList input')];
+  let add = 0, del = 0;
+  for (const b of boxes) {
+    const it = state.items.find(i => i.id === b.value);
+    if (!it) continue;
+    if (b.checked && !it.shared) { await setShared(it, true); add++; }
+    else if (!b.checked && it.shared) { await setShared(it, false); del++; }
+  }
+  $('#pickSheet').close();
+  toast(add || del ? [add && `${add}개 넣었어요`, del && `${del}개 뺐어요`].filter(Boolean).join(' · ') : '바뀐 게 없어요');
+  renderFamily();
+};
+
 async function shareAll() {
   const its = state.items.filter(i => !i.shared && status(i) === 'active');
   for (const it of its) { it.shared = true; await saveItem(it); }
