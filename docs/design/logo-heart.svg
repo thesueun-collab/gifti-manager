@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  
+  <g transform="translate(0,0) scale(1) translate(256 256) scale(0.9) translate(-276 -262)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="30">
+    <g stroke="#EB5B34">
+      <!-- 상자 몸통 (윗면 열림) -->
+      <path d="M146 318 V430 Q146 466 182 466 H330 Q366 466 366 430 V318"/>
+      <path d="M124 318 H388"/>
+      <path d="M256 318 V466"/>
+      <!-- 열린 뚜껑: 오른쪽 경첩으로 젖혀짐 -->
+      <g transform="rotate(112 392 318)">
+        <rect x="216" y="272" width="176" height="46" rx="18"/>
+        <path d="M304 272 V318"/>
+      </g>
+      <!-- 반짝/움직임 선 -->
+      <path d="M212 270 L200 254"/>
+      <path d="M256 262 V244"/>
+    </g>
+    <g stroke="#EB5B34" transform="translate(256,150) rotate(-6)" stroke-width="25.5"><g>
+    <g transform="translate(-44,-14)"><path d="M0 0 C 8 -38, 48 -68, 100 -64 C 96 -48, 86 -38, 70 -34 C 84 -28, 86 -18, 78 -10 C 64 -8, 52 -6, 42 -2 C 48 6, 46 14, 36 18 C 20 18, 8 10, 0 0 Z" transform="scale(-1,1)"/></g>
+    <g transform="translate(44,-14)"><path d="M0 0 C 8 -38, 48 -68, 100 -64 C 96 -48, 86 -38, 70 -34 C 84 -28, 86 -18, 78 -10 C 64 -8, 52 -6, 42 -2 C 48 6, 46 14, 36 18 C 20 18, 8 10, 0 0 Z" transform="scale(1,1)"/></g>
+    <path d="M0 40 C -28 20, -52 2, -52 -20 C -52 -38, -38 -48, -24 -48 C -12 -48, -4 -42, 0 -32 C 4 -42, 12 -48, 24 -48 C 38 -48, 52 -38, 52 -20 C 52 2, 28 20, 0 40 Z"/>
+  </g></g>
+  </g></svg>

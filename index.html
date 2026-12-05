@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 기프티콘 보관함</title>
+<meta name="theme-color" content="#1A4862">
+<link rel="stylesheet" href="fonts/pretendardvariable-dynamic-subset.css">
+<meta name="description" content="받은 기프티콘을 모아두고 유효기간을 알림·캘린더로 챙겨줘요">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="기프티콘함">
+<style>
+:root{
+  /* 색 조합 G: 딥 틸 #1A4862 + 페일 라임 #D7DFA3 */
+  --teal:#1A4862; --lime:#D7DFA3;
+  --bg:#F8FAEC; --card:#fff; --text:#1A4862; --sub:#56636B; --line:#E3E8C4;
+  --accent:#1A4862; --on-accent:#fff; --accent-d:#1A4862; --soft:#E9EEC9; --field:#FDFEF7;
+  --red:#D63B3B; --orange:#C2590A; --green:#1A4862; --success:#2E7D5B; --gray:#A3A89A;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0E1D26; --card:#142A36; --text:#E9EED6; --sub:#9FB0B4; --line:#24404F;
+    --accent:#D7DFA3; --on-accent:#0E1D26; --accent-d:#D7DFA3; --soft:#1E3B49; --field:#112430;
+    --green:#3D7E9E; --success:#7CC59F; --gray:#5E6B70; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));letter-spacing:-0.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:var(--teal);color:var(--lime);padding:calc(12px + env(safe-area-inset-top)) 0 12px;margin-bottom:10px}
+header .wrap{display:flex;align-items:center;gap:10px}
+header h1{font-size:1.3rem;font-weight:800;letter-spacing:-0.02em;margin:0;flex:1}
+header h1 small{display:block;font-size:.8rem;font-weight:400;opacity:.85;letter-spacing:0}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.summary div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.summary b{display:block;font-size:1.35rem}
+.summary span{font-size:.78rem;color:var(--sub)}
+.summary .warn b{color:var(--red)}
+.search{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;white-space:nowrap}
+.seg.cats{margin-top:-4px}
+.seg.cats button{font-size:.85rem;padding:5px 12px}
+.seg.cats button.on{background:var(--lime);border-color:var(--lime);color:var(--teal)}
+.seg button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;position:relative}
+.gc .th{aspect-ratio:1/1;background:var(--soft) center top/cover no-repeat;display:grid;place-items:center;font-size:2.4rem}
+.gc .bd{padding:8px 10px 10px}
+.gc .br{font-size:.78rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc .nm{font-weight:700;font-size:.92rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.gc .ex{font-size:.78rem;color:var(--sub);margin-top:2px}
+.dd{position:absolute;top:8px;left:8px;font-weight:800;font-size:.78rem;padding:3px 8px;border-radius:999px;background:var(--green);color:#fff;box-shadow:0 1px 4px #0003}
+.dd.soon{background:var(--orange)}.dd.urgent{background:var(--red)}.dd.off{background:var(--gray)}
+.gc.dim{opacity:.55}.gc.dim .th{filter:grayscale(1)}
+.empty{text-align:center;color:var(--sub);padding:48px 12px}
+.empty .big{font-size:3rem}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;background:var(--soft);color:var(--accent-d)}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--line)}
+.btn.wide{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns .btn{flex:1 1 auto}
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--lime);color:var(--teal);font-size:2rem;line-height:1;box-shadow:0 6px 18px #1A486255;z-index:6}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .wrap{display:flex}
+nav.tabs button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:.75rem;color:var(--sub)}
+nav.tabs button i{display:block;font-style:normal;font-size:1.3rem}
+nav.tabs button.on{color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:1rem}
+.card p{margin:4px 0;color:var(--sub);font-size:.88rem}
+/* 캘린더 */
+.calhead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.calhead b{font-size:1.1rem}
+.calhead button{border:1px solid var(--line);background:var(--card);border-radius:10px;width:38px;height:34px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+.cal .w{text-align:center;font-size:.75rem;color:var(--sub);padding:2px 0}
+.cal .w:first-child{color:var(--red)}
+.cal .d{aspect-ratio:1/1.05;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:3px;font-size:.8rem;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cal .d.out{visibility:hidden}
+.cal .d.today{border-color:var(--accent);border-width:2px}
+.cal .d.sel{background:var(--soft)}
+.cal .d .dots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
+.cal .d .dots span{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.cal .d .dots span.soon{background:var(--orange)}.cal .d .dots span.urgent{background:var(--red)}.cal .d .dots span.off{background:var(--gray)}
+.list .li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:6px;width:100%;text-align:left}
+.list .li .t{width:46px;height:46px;border-radius:10px;background:var(--soft) center top/cover;flex:none;display:grid;place-items:center}
+.list .li .x{flex:1;min-width:0}
+.list .li .x b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .li .x small{color:var(--sub)}
+/* 다이얼로그 */
+dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:100%;max-width:640px;max-height:100%;height:100%;margin:0 auto}
+dialog.sheet{height:auto;margin-bottom:0;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#0008}
+.dlg{display:flex;flex-direction:column;height:100%}
+.dlg .top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.dlg .top b{flex:1;font-size:1.05rem}
+.dlg .top button{border:0;background:none;font-size:1rem;padding:6px 8px}
+.dlg .body{flex:1;overflow:auto;padding:14px 16px 24px}
+.dlg .foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px}
+.dlg .foot .btn{flex:1}
+.prev{width:100%;max-height:42vh;object-fit:contain;border-radius:12px;background:var(--soft);display:block}
+.ocr{font-size:.85rem;color:var(--sub);margin:8px 0 2px;min-height:1.2em}
+.ocr.ok{color:var(--success)}
+label.l{display:block;font-weight:700;margin:12px 0 4px;font-size:.9rem}
+label.l small{font-weight:400;color:var(--sub)}
+input.f,textarea.f{width:100%;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea.f{min-height:64px;resize:vertical}
+input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:transparent}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.quick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font-size:.8rem}
+.det-img{width:100%;border-radius:14px;display:block;background:#fff}
+.det-h{margin:14px 0 2px;font-size:.85rem;color:var(--sub)}
+.det-n{font-size:1.25rem;font-weight:800;margin:0 0 8px}
+.det-d{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.det-d .dd{position:static;box-shadow:none}
+.code{display:flex;align-items:center;gap:8px;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.code span{flex:1;font:700 1.1rem/1.3 ui-monospace,Menlo,monospace;letter-spacing:.05em;word-break:break-all}
+.code button{border:0;background:var(--soft);color:var(--accent-d);border-radius:8px;padding:6px 10px;font-weight:700}
+.memo{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line)}
+.ext-tag{font-size:.75rem;font-weight:700;color:var(--accent-d);background:var(--soft);border-radius:999px;padding:2px 8px}
+.ext-box{margin-bottom:12px}.ext-box .hint{margin:6px 2px 0}
+.amt-mini{font-size:.8rem;color:var(--accent-d);margin-top:2px}.amt-mini b{font-size:.9rem}
+.amt-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.amt-row{display:flex;align-items:baseline;gap:6px}.amt-row span{flex:1;color:var(--sub);font-size:.88rem}.amt-row b{font-size:1.35rem}.amt-row small{color:var(--sub)}
+.amt-bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.amt-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.amt-hist{list-style:none;margin:0;padding:0;font-size:.85rem}.amt-hist li{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.amt-hist li span:first-child{flex:1;color:var(--sub)}.amt-hist li span:nth-child(2){color:var(--red);font-weight:700}
+#spendAmt{font-size:1.2rem;font-weight:700}
+.ext-mini{color:var(--accent-d);font-weight:700}
+.ext-chk{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:.9rem}
+.ext-chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.ext-chk small{color:var(--sub)}
+#extDate{margin-bottom:4px}
+.used-banner{background:var(--gray);color:#fff;text-align:center;border-radius:10px;padding:6px;font-weight:700;margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1A4862f0;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;z-index:100;max-width:90%;text-align:center;pointer-events:none;transition:opacity .3s}
+.chk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chk label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--card);font-size:.88rem}
+.chk input{display:none}
+.chk label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.sheet h3{margin:0 0 12px}
+.sheet .btn{margin-bottom:8px}
+.hint{font-size:.8rem;color:var(--sub)}
+[hidden]{display:none!important}
+.fullimg{position:fixed;inset:0;background:#fff;z-index:200;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+.fullimg img{width:100%;max-width:640px}
+.fullimg button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;border:0;background:#000a;color:#fff;border-radius:999px;padding:8px 14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🎁 내 기프티콘 보관함<small id="sub">유효기간, 이제 놓치지 마세요</small></h1>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 보관함 -->
+  <section id="tab-list">
+    <div class="summary">
+      <div><b id="s-active">0</b><span>사용 가능</span></div>
+      <div class="warn"><b id="s-soon">0</b><span>7일 안에 만료</span></div>
+      <div><b id="s-used">0</b><span>사용 완료</span></div>
+    </div>
+    <input id="q" class="search" type="search" placeholder="브랜드·상품명 검색">
+    <div class="seg" id="filter">
+      <button data-f="active" class="on">사용 가능</button>
+      <button data-f="soon">곧 만료</button>
+      <button data-f="used">사용 완료</button>
+      <button data-f="expired">기간 지남</button>
+      <button data-f="all">전체</button>
+    </div>
+    <div class="seg cats" id="cats" hidden></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden></div>
+  </section>
+
+  <!-- 캘린더 -->
+  <section id="tab-cal" hidden>
+    <div class="calhead">
+      <button id="prevM" aria-label="이전 달">‹</button>
+      <b id="calTitle"></b>
+      <button id="nextM" aria-label="다음 달">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="list" id="dayList"></div>
+    <div class="card">
+      <h3>📅 휴대폰 캘린더에 넣기</h3>
+      <p>사용 가능한 기프티콘 유효기간을 한 번에 휴대폰 캘린더(아이폰 캘린더·구글 캘린더 등)에 추가해요. 설정한 시점(<span id="calDays"></span>)에 캘린더가 알람을 울려줘요.</p>
+      <div class="btns" style="margin-top:10px"><button class="btn pri" id="icsAll">전체 캘린더 파일 받기 (.ics)</button></div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-set" hidden>
+    <div class="card">
+      <h3>🔔 알림 시점</h3>
+      <p>유효기간 며칠 전에 알려줄까요? (앱 알림과 캘린더 알람에 함께 적용)</p>
+      <div class="chk" id="setDays">
+        <label><input type="checkbox" value="30">30일 전</label>
+        <label><input type="checkbox" value="14">14일 전</label>
+        <label><input type="checkbox" value="7">7일 전</label>
+        <label><input type="checkbox" value="3">3일 전</label>
+        <label><input type="checkbox" value="1">하루 전</label>
+        <label><input type="checkbox" value="0">당일</label>
+      </div>
+      <label class="l">캘린더 알람 시각</label>
+      <input class="f" type="time" id="setHour" step="3600" style="max-width:160px">
+    </div>
+    <div class="card">
+      <h3>📲 앱 알림</h3>
+      <p id="notiState"></p>
+      <div class="btns" style="margin-top:8px"><button class="btn pri" id="notiOn">알림 켜기</button></div>
+      <p class="hint" style="margin-top:10px">· 웹앱 알림은 앱을 열 때, 그리고 안드로이드 크롬에 설치한 경우 하루 한 번쯤 자동으로 확인해요.<br>· 아이폰은 '홈 화면에 추가'한 뒤에만 알림이 와요. 가장 확실한 건 <b>캘린더 탭에서 휴대폰 캘린더에 넣기</b>예요.</p>
+    </div>
+    <div class="card">
+      <h3>📥 홈 화면에 설치</h3>
+      <p>· 아이폰(사파리): 공유 버튼 → <b>홈 화면에 추가</b></p>
+      <p>· 안드로이드(크롬): 메뉴 ⋮ → <b>앱 설치</b> / 홈 화면에 추가<br>설치하면 갤러리에서 사진 <b>공유 → 기프티콘함</b>으로 바로 넣을 수 있어요.</p>
+      <div class="btns" style="margin-top:8px"><button class="btn" id="installBtn" hidden>지금 설치하기</button></div>
+    </div>
+    <div class="card">
+      <h3>💾 백업</h3>
+      <p>사진과 정보는 서버가 아닌 <b>이 휴대폰 안에만</b> 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아두세요.</p>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn" id="backup">백업 파일 받기</button>
+        <button class="btn ghost" id="restore">백업 불러오기</button>
+      </div>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab" aria-label="기프티콘 추가">＋</button>
+<input type="file" id="file" accept="image/*" multiple hidden>
+
+<nav class="tabs"><div class="wrap">
+  <button data-tab="list" class="on"><i>🎁</i>보관함</button>
+  <button data-tab="cal"><i>📅</i>캘린더</button>
+  <button data-tab="set"><i>⚙️</i>설정</button>
+</div></nav>
+
+<!-- 추가 방법 선택 -->
+<dialog id="addSheet" class="sheet">
+  <h3>기프티콘 추가</h3>
+  <button class="btn pri wide" id="addPhoto">🖼️ 캡처·다운로드한 사진 올리기</button>
+  <button class="btn wide" id="addManual">✏️ 사진 없이 직접 입력</button>
+  <p class="hint">사진을 올리면 브랜드·유효기간·바코드 번호를 자동으로 읽어서 채워드려요. 여러 장도 한 번에 올릴 수 있어요.</p>
+  <button class="btn ghost wide" id="addCancel">닫기</button>
+</dialog>
+
+<!-- 등록/수정 -->
+<dialog id="editDlg">
+  <form class="dlg" id="editForm" method="dialog">
+    <div class="top"><button type="button" id="editClose">✕</button><b id="editTitle">기프티콘 등록</b></div>
+    <div class="body">
+      <img id="editImg" class="prev" alt="" hidden>
+      <div class="ocr" id="ocrMsg"></div>
+      <label class="l">유효기간 <small>(꼭 확인해 주세요)</small></label>
+      <input class="f" type="date" id="fExpiry" required>
+      <div class="quick" id="quickExp">
+        <button type="button" data-add="30">+30일</button>
+        <button type="button" data-add="60">+60일</button>
+        <button type="button" data-add="90">+90일</button>
+        <button type="button" data-add="365">+1년</button>
+      </div>
+      <label class="ext-chk"><input type="checkbox" id="fExt"> <span><b>유효기간 연장이 되는 기프티콘이에요</b><br><small>카카오톡 선물하기 등 · 만료가 다가오면 연장하라고 알려드려요</small></span></label>
+      <label class="ext-chk"><input type="checkbox" id="fAmt"> <span><b>금액권이에요</b><br><small>나눠서 쓸 수 있어요 · 남은 금액을 관리해요</small></span></label>
+      <div id="amtBox" hidden>
+        <label class="l">금액 <small>(처음 금액)</small></label>
+        <input class="f" id="fFace" inputmode="numeric" placeholder="예) 30000">
+        <label class="l">남은 금액 <small>(이미 일부 썼다면)</small></label>
+        <input class="f" id="fBal" inputmode="numeric" placeholder="안 썼으면 비워두세요">
+      </div>
+      <label class="l">브랜드 / 교환처</label>
+      <input class="f" id="fBrand" placeholder="예) 스타벅스" list="brandList" autocomplete="off">
+      <datalist id="brandList"></datalist>
+      <label class="l">카테고리 <small>(브랜드를 보고 자동으로 골라요)</small></label>
+      <div class="chk" id="fCat"></div>
+      <label class="l">상품명</label>
+      <input class="f" id="fName" placeholder="예) 아이스 카페 아메리카노 T">
+      <label class="l">바코드 / 쿠폰 번호 <small>(선택)</small></label>
+      <input class="f" id="fCode" inputmode="numeric" placeholder="숫자만 입력해도 돼요">
+      <label class="l">메모 <small>(선택 · 누가 줬는지 등)</small></label>
+      <textarea class="f" id="fMemo" placeholder="예) 민지 생일 선물 🎂"></textarea>
+    </div>
+    <div class="foot">
+      <button type="button" class="btn ghost" id="editSkip" hidden>건너뛰기</button>
+      <button type="submit" class="btn pri" id="editSave">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 상세 -->
+<dialog id="detDlg">
+  <div class="dlg">
+    <div class="top"><button type="button" id="detClose">✕</button><b>기프티콘</b><button type="button" id="detEdit">수정</button></div>
+    <div class="body" id="detBody"></div>
+    <div class="foot">
+      <button class="btn ghost" id="detCal">📅 캘린더</button>
+      <button class="btn pri" id="detUse">사용 완료</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 금액권 일부 사용 -->
+<dialog id="spendSheet" class="sheet">
+  <h3>얼마 썼어요?</h3>
+  <p class="hint" style="margin-top:-6px">지금 남은 금액 <b id="spendBal"></b></p>
+  <input class="f" id="spendAmt" inputmode="numeric" placeholder="예) 4500">
+  <div class="quick"><button type="button" id="spendAll">남은 금액 전부</button></div>
+  <p class="hint" id="spendLeft" style="min-height:1.2em"></p>
+  <button class="btn pri wide" id="spendSave">저장</button>
+  <button class="btn ghost wide" id="spendCancel">닫기</button>
+</dialog>
+
+<!-- 유효기간 연장 -->
+<dialog id="extSheet" class="sheet">
+  <h3>유효기간 연장</h3>
+  <p class="hint" style="margin-top:-6px">지금 유효기간 <b id="extFrom"></b> → 새 유효기간</p>
+  <input class="f" type="date" id="extDate">
+  <div class="quick" id="extQuick">
+    <button type="button" data-add="30">+30일</button>
+    <button type="button" data-add="60">+60일</button>
+    <button type="button" data-add="90">+90일</button>
+    <button type="button" data-add="365">+1년</button>
+  </div>
+  <p class="hint">선물한 곳(카카오톡 선물하기 선물함 등)에서 연장한 다음, 바뀐 날짜를 넣어주세요. 알림도 새 날짜에 맞춰 다시 와요.</p>
+  <button class="btn pri wide" id="extSave">연장 저장</button>
+  <button class="btn ghost wide" id="extCancel">닫기</button>
+</dialog>
+
+<!-- 캘린더 추가 방법 -->
+<dialog id="calSheet" class="sheet">
+  <h3>캘린더에 추가</h3>
+  <button class="btn pri wide" id="calIcs">📱 휴대폰 캘린더 (알람 포함)</button>
+  <button class="btn wide" id="calGoogle">🗓️ 구글 캘린더 웹으로 열기</button>
+  <p class="hint">휴대폰 캘린더로 넣으면 설정한 시점에 알람이 와요. 구글 캘린더 웹은 구글 캘린더의 기본 알림 설정을 따라요.</p>
+  <button class="btn ghost wide" id="calCancel">닫기</button>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

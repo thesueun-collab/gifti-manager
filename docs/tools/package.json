@@ -1,0 +1,19 @@
+{
+  "name": "gifticon-tools",
+  "private": true,
+  "description": "기프티콘 보관함 테스트·로고·색 조합 이미지 만들기 도구 (배포되지 않음)",
+  "scripts": {
+    "test": "node e2e.js",
+    "logo": "node sheet.js",
+    "palettes": "node pal5.js"
+  },
+  "dependencies": {
+    "playwright": "*",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1",
+    "@tesseract.js-data/kor": "*",
+    "@tesseract.js-data/eng": "*",
+    "@fontsource/noto-sans-kr": "*",
+    "pretendard": "1.3.9"
+  }
+}
