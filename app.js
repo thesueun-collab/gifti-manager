@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const state = { items: [], filter: 'active', cat: 'all', q: '', tab: 'list', month: new Date(), selDay: null, settings: null };
+const state = { items: [], filter: 'active', cat: 'all', q: '', tab: 'list', month: new Date(), selDay: null, settings: null, family: null };
 const urls = new Map();
 
 /* ───────── 공통 ───────── */
@@ -123,10 +123,28 @@ const catEmoji = it => CAT[catOf(it)].emoji;
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
+// 저장하면서 가족 공유 기프티콘이면 서버에도 보냄
+async function saveItem(it) { await GB.putItem(it); if (it.shared) FAM.push(it); }
+async function removeItem(it) { await GB.delItem(it.id); if (it.shared) FAM.pushDelete(it.id); }
+let syncing = false;
+async function syncNow(quiet = true) {
+  if (syncing) return; syncing = true;
+  try {
+    const changed = await FAM.sync();
+    state.family = await FAM.get();
+    if (changed) { state.items = await GB.allItems(); render(); if (state.tab === 'cal') renderCal(); }
+    if (!quiet) toast(changed ? '가족 보관함과 맞췄어요' : '이미 최신이에요');
+    if (state.tab === 'set') renderFamily();
+  } catch (e) { if (!quiet) toast('지금은 연결이 안 돼요. 나중에 다시 맞출게요'); }
+  finally { syncing = false; }
+}
+
 async function reload() {
   state.items = await GB.allItems();
+  state.family = await FAM.get();
   render();
   swReg().then(reg => GB.checkAndNotify(reg)).catch(() => {}); // 화면 갱신은 알림 확인을 기다리지 않음
+  syncNow();
 }
 
 /* ───────── 보관함 목록 ───────── */
@@ -157,7 +175,7 @@ function render() {
     const dd = ddInfo(it);
     const u = imgURL(it);
     return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
-      <span class="dd ${dd.cls}">${dd.txt}</span>
+      <span class="dd ${dd.cls}">${dd.txt}</span>${it.shared ? `<span class="fam">👪${it.sharedBy ? ' ' + esc(it.sharedBy) : ''}</span>` : ''}
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
       <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
@@ -325,7 +343,7 @@ function openUseView(its) {
     const it = state.items.find(i => i.id === btn.closest('.uv-page').dataset.id);
     if (btn.dataset.act === 'used') {
       it.used = true; it.usedAt = GB.todayStr();
-      await GB.putItem(it);
+      await saveItem(it);
       shut(); toast('사용 완료로 옮겼어요 🎉'); reload();
     } else {
       shut();
@@ -429,6 +447,7 @@ function openDetail(id) {
     </div>` : ''}
     ${it.code ? `<div class="code"><span>${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</span><button id="copyCode">복사</button></div>` : ''}
     ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
+    ${it.shared ? `<p class="hint">👪 ${esc((state.family && state.family.name) || '가족')} 보관함에 있어요${it.sharedBy ? ` · 마지막으로 ${esc(it.sharedBy)}님이 바꿨어요` : ''}</p>` : ''}
     <button class="btn danger wide" id="detDel">삭제</button>`;
   $('#detUse').textContent = it.used ? '사용 안 함으로 되돌리기' : '✅ 사용 완료';
   $('#detCal').hidden = !it.expiry;
@@ -445,15 +464,15 @@ $('#detBody').addEventListener('click', async e => {
   if (e.target.id === 'detExtend') openExtend(it);
   if (e.target.id === 'detSpend') openSpend(it);
   if (e.target.id === 'detDel') {
-    if (!confirm(`'${GB.label(it)}' 기프티콘을 삭제할까요?`)) return;
-    await GB.delItem(it.id);
+    if (!confirm(it.shared ? `'${GB.label(it)}' 기프티콘을 삭제할까요?\n가족 보관함에서도 지워져요.` : `'${GB.label(it)}' 기프티콘을 삭제할까요?`)) return;
+    await removeItem(it);
     $('#detDlg').close(); toast('삭제했어요'); reload();
   }
 });
 $('#detUse').onclick = async () => {
   const it = state.items.find(i => i.id === curId);
   it.used = !it.used; it.usedAt = it.used ? GB.todayStr() : null;
-  await GB.putItem(it);
+  await saveItem(it);
   $('#detDlg').close();
   toast(it.used ? '사용 완료로 옮겼어요 🎉' : '다시 사용 가능으로 옮겼어요');
   reload();
@@ -488,7 +507,7 @@ $('#spendSave').onclick = async () => {
   it.balance -= n;
   it.uses = [...(it.uses || []), { date: GB.todayStr(), used: n, left: it.balance }];
   if (it.balance === 0) { it.used = true; it.usedAt = GB.todayStr(); }
-  await GB.putItem(it);
+  await saveItem(it);
   $('#spendSheet').close();
   await reload();
   openDetail(it.id);
@@ -515,7 +534,7 @@ $('#extSave').onclick = async () => {
   if (!to || (it.expiry && to <= it.expiry)) return toast('지금 유효기간보다 뒤 날짜를 골라주세요');
   it.extensions = [...(it.extensions || []), { from: it.expiry, to, at: GB.todayStr() }];
   it.expiry = to;
-  await GB.putItem(it);
+  await saveItem(it);
   $('#extSheet').close();
   await reload();
   openDetail(it.id);
@@ -575,6 +594,8 @@ function openEdit(item, file) {
   $('#fFace').value = editing.face || '';
   $('#fBal').value = editing.isAmount && editing.balance !== editing.face ? editing.balance : '';
   $('#amtBox').hidden = !editing.isAmount;
+  $('#fShareRow').hidden = !state.family;
+  if (state.family) { $('#fShareName').textContent = state.family.name; $('#fShare').checked = isNew ? true : !!editing.shared; }
   catTouched = !!CAT[editing.category];
   setCatRadio(catTouched ? editing.category : guessCat(editing.brand, editing.name));
   $('#editSkip').hidden = !queue.length;
@@ -610,6 +631,9 @@ $('#editForm').addEventListener('submit', async e => {
     extendable: $('#fExt').checked,
     isAmount: $('#fAmt').checked,
   });
+  const wasShared = !!editing.shared;
+  if (state.family) editing.shared = $('#fShare').checked;
+  if (wasShared && !editing.shared) { FAM.pushDelete(editing.id); delete editing.sharedBy; delete editing.imgSynced; delete editing.sharedAt; }
   if (editing.isAmount) {
     const face = toNum($('#fFace').value);
     if (!face) { $('#fFace').focus(); return toast('금액권의 금액을 넣어주세요'); }
@@ -619,7 +643,7 @@ $('#editForm').addEventListener('submit', async e => {
     editing.face = face; editing.balance = bal;
   }
   if (!editing.expiry) { $('#fExpiry').focus(); return toast('유효기간을 입력해 주세요'); }
-  await GB.putItem(editing);
+  await saveItem(editing);
   const dl = GB.daysLeft(editing.expiry);
   closeEdit();
   toast(dl < 0 ? '저장했어요 (이미 기간이 지났어요)' : `저장했어요 · ${dl === 0 ? '오늘 마감!' : `D-${dl}`}`);
@@ -819,7 +843,74 @@ function parseGifticon(raw, ocrLines) {
 }
 
 /* ───────── 설정 ───────── */
+/* ───────── 가족 공유 보관함 ───────── */
+async function renderFamily() {
+  const f = state.family = await FAM.get();
+  $('#famOff').hidden = !!f; $('#famOn').hidden = !f;
+  if (!f) { if (!$('#famNick').value) $('#famNick').value = (await GB.getMeta('nick')) || ''; return; }
+  const me = await FAM.me();
+  $('#famTitle').textContent = f.name;
+  $('#famCount').textContent = `같이 보는 기프티콘 ${state.items.filter(i => i.shared && status(i) === 'active').length}개`;
+  $('#famCodeShow').textContent = FAM.fmtCode(f.code);
+  $('#famMembers').innerHTML = (f.members || []).map(m => `<span>${esc(m.nick)}${m.id === me ? ' (나)' : ''}</span>`).join('');
+  $('#famShareAll').hidden = !state.items.some(i => !i.shared && status(i) === 'active');
+}
+function famErr(e) {
+  toast(e.code === 'invalid_code' ? '초대 코드가 맞지 않아요. 다시 확인해 주세요' : '연결이 안 돼요. 인터넷을 확인하고 다시 해주세요', 3000);
+}
+async function famNick() {
+  const nick = $('#famNick').value.trim();
+  if (!nick) { $('#famNick').focus(); toast('보관함에서 보일 내 이름을 넣어주세요'); return ''; }
+  await GB.setMeta('nick', nick);
+  return nick;
+}
+$('#famCreate').onclick = async () => {
+  const nick = await famNick(); if (!nick) return;
+  const name = $('#famName').value.trim() || '우리 가족';
+  try {
+    await FAM.create(name, nick);
+    await renderFamily();
+    toast(`'${name}' 보관함을 만들었어요. 초대하기로 가족을 불러보세요`, 3500);
+    if (state.items.some(i => status(i) === 'active') && confirm('지금 있는 기프티콘도 가족 보관함에 넣을까요?')) await shareAll();
+  } catch (e) { famErr(e); }
+};
+$('#famJoin').onclick = async () => {
+  const nick = await famNick(); if (!nick) return;
+  const code = FAM.norm($('#famCode').value);
+  if (code.length !== 12) { $('#famCode').focus(); return toast('초대 코드 12자리를 넣어주세요'); }
+  try {
+    const f = await FAM.join(code, nick);
+    toast(`'${f.name}' 보관함에 들어왔어요 👪`);
+    await syncNow();
+    await renderFamily();
+  } catch (e) { famErr(e); }
+};
+async function shareAll() {
+  const its = state.items.filter(i => !i.shared && status(i) === 'active');
+  for (const it of its) { it.shared = true; await saveItem(it); }
+  toast(`${its.length}개를 가족 보관함에 넣었어요`);
+  await reload(); renderFamily();
+}
+$('#famShareAll').onclick = () => { if (confirm('사용 가능한 기프티콘을 모두 가족 보관함에 넣을까요?')) shareAll(); };
+$('#famSync').onclick = () => syncNow(false);
+$('#famInvite').onclick = async () => {
+  const f = state.family; if (!f) return;
+  const url = `${location.origin}${location.pathname}?join=${f.code}`;
+  const text = `기프티콘 보관함 '${f.name}'에 초대해요 🎁\n초대 코드: ${FAM.fmtCode(f.code)}`;
+  try {
+    if (navigator.share) await navigator.share({ title: '가족 기프티콘 보관함 초대', text, url });
+    else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('초대 글을 복사했어요. 카톡에 붙여넣어 보내세요'); }
+  } catch (e) { /* 보내기 취소 */ }
+};
+$('#famLeave').onclick = async () => {
+  if (!confirm('가족 보관함에서 나갈까요?\n받아온 기프티콘은 내 휴대폰에 남아요.')) return;
+  await FAM.leave();
+  toast('보관함에서 나왔어요');
+  await reload(); renderFamily();
+};
+
 function renderSettings() {
+  renderFamily();
   const s = state.settings;
   $$('#setDays input').forEach(i => (i.checked = s.days.includes(+i.value)));
   $('#setHour').value = `${GB.pad(s.hour)}:00`;
@@ -924,6 +1015,8 @@ async function takeShared() {
   const qs = new URLSearchParams(location.search);
   if (qs.get('shared')) await takeShared();
   if (qs.get('id')) { openDetail(qs.get('id')); history.replaceState(null, '', location.pathname); }
+  if (qs.get('join')) { showTab('set'); $('#famCode').value = FAM.fmtCode(qs.get('join')); history.replaceState(null, '', location.pathname); if (!state.family) { $('#famNick').focus(); toast('초대받았어요! 내 이름을 넣고 참여를 눌러주세요', 3500); } }
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open) { reload().then(() => openDetail(e.data.open)); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
+  setInterval(() => { if (!document.hidden && state.family) syncNow(); }, 60000);
 })();

@@ -1,8 +1,8 @@
 /* 기프티콘 보관함 서비스워커: 오프라인 실행, 공유받기, 백그라운드 유효기간 확인 */
 importScripts('./core.js');
 
-const CACHE = 'gifticon-v9';
-const ASSETS = ['./', './index.html', './app.js', './core.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/pretendardvariable-dynamic-subset.css', './fonts/berry.css'];
+const CACHE = 'gifticon-v10';
+const ASSETS = ['./', './index.html', './app.js', './core.js', './family.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/pretendardvariable-dynamic-subset.css', './fonts/berry.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
