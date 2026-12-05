@@ -7,7 +7,9 @@
 - 이 저장소 **`gifti-manager`** 가 기프티콘 앱의 집이에요 (2026-12-05에 SUNFRAME 저장소에서 독립)
   - 앱 파일은 저장소 맨 위에 바로 있어요 (`index.html`, `app.js` …) → Vercel에 그대로 올리면 됨
   - `docs/` 는 디자인 자료·정리 문서·도구. `.vercelignore` 로 배포에서 빠짐
-- 배포 주소(예정): `gifti-manager.vercel.app` — 새 Vercel 프로젝트 `gifti-manager`
+- **배포 주소: https://gifti-manager.vercel.app** — Vercel 팀 sueun(`sueun1`) 의 프로젝트 `gifti-manager` (2026-12-05 첫 배포)
+  - GitHub `main` 에 올리면 Vercel이 자동으로 다시 배포해요
+  - 공개 범위: 정식 주소는 누구나 열 수 있고, 미리보기 주소는 팀원만 (Vercel 기본 보호)
 - 예전 작업 기록: SUNFRAME 저장소 `thesueun-collab/sunframe` 의 `claude/exciting-hawking-1xr1ap` 브랜치 (main에 안 합침, 이제 안 씀)
 - 색 조합 디자인 캔버스(Claude 아티팩트): https://claude.ai/artifact/LVA2Rq6wjV6DUZdXTfXwQX
 
@@ -43,7 +45,7 @@
 
 ## 다음 할 일 후보
 - 로고 정해지면 아이콘(192·512·180px) 교체
-- Vercel 새 프로젝트 `gifti-manager` 로 배포 → 실제 휴대폰과 진짜 기프티콘 캡처로 인식률 확인
+- 실제 휴대폰과 진짜 기프티콘 캡처로 인식률 확인 (배포는 완료)
 - 종이쿠폰·스탬프 쿠폰: 종류 탭 + 스탬프 개수(7/10)와 도장 +1 버튼 + 보관 위치 메모 (설계만 함)
 - 가게 근처 알림 1단계: 앱 열 때 "내 주변에서 쓸 수 있는 기프티콘" (프랜차이즈는 카카오 지도 장소 검색, 키 필요 / 동네 가게는 위치 한 번 등록)
   - 앱을 닫아둔 상태의 근처 알림은 웹앱으로 불가 → 앱스토어용 정식 앱 단계에서
