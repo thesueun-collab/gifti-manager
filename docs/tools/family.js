@@ -52,7 +52,7 @@ const S = __dirname + '/';
     await GB.putItem({ id: 'a2', createdAt: Date.now(), used: false, brand: 'CU', name: '비밀 기프티콘', expiry: GB.todayStr(d), category: 'cvs' });
   });
   await A.reload(); await A.waitForTimeout(300);
-  await A.click('nav.tabs [data-tab=set]');
+  await A.click('nav.tabs [data-tab=fam]');
   await A.fill('#famNick', '엄마'); await A.fill('#famName', '우리 가족');
   // '지금 있는 것 모두 넣기' 물음은 거절하고 a1만 넣기
   A.removeAllListeners('dialog'); A.once('dialog', d => d.dismiss());
@@ -68,7 +68,7 @@ const S = __dirname + '/';
   await A.screenshot({ path: S + 'fam-A-detail.png' });
   await A.evaluate(() => $('#detDlg').close());
   // 설정 → 하나씩 골라 넣기로 a2 넣었다가 a1 빼기 시험
-  await A.click('nav.tabs [data-tab=set]'); await A.click('#famPick'); await A.waitForTimeout(300);
+  await A.click('nav.tabs [data-tab=fam]'); await A.click('#famPick'); await A.waitForTimeout(300);
   console.log('pick list', await A.evaluate(() => [...document.querySelectorAll('#pickList input')].map(i => i.value + ':' + i.checked).join(',')));
   await A.check('#pickList input[value=a2]');
   await A.screenshot({ path: S + 'fam-A-pick.png' });
@@ -83,7 +83,7 @@ const S = __dirname + '/';
   await B.goto('http://localhost:8765/?join=ABCD2345EFGH'); await B.waitForTimeout(500);
   console.log('B prefilled', await B.inputValue('#famCode'));
   await B.fill('#famNick', '수은'); await B.click('#famJoin'); await B.waitForTimeout(1200);
-  await B.screenshot({ path: S + 'fam-B-set.png', fullPage: true });
+  await B.screenshot({ path: S + 'famtab-B.png' });
   await B.click('nav.tabs [data-tab=list]'); await B.waitForTimeout(300);
   const bItems = await B.evaluate(async () => (await GB.allItems()).map(i => ({ id: i.id, name: i.name, shared: i.shared, img: !!i.image, by: i.sharedBy })));
   console.log('B items', JSON.stringify(bItems));
@@ -91,8 +91,9 @@ const S = __dirname + '/';
   // B가 사용 완료
   await B.click('.gc[data-id=a1]'); await B.click('#detUse'); await B.waitForTimeout(800);
   // A가 맞추기
-  await A.click('nav.tabs [data-tab=set]'); await A.click('#famSync'); await A.waitForTimeout(1000);
+  await A.click('nav.tabs [data-tab=fam]'); await A.click('#famSync'); await A.waitForTimeout(1000);
   const aItem = await A.evaluate(async () => (await GB.allItems()).find(i => i.id === 'a1'));
+  await A.screenshot({ path: S + 'famtab-A.png' });
   console.log('A sees used', aItem.used, 'by', aItem.sharedBy, 'img kept', !!aItem.image);
   console.log('A members', await A.textContent('#famMembers'));
   // A가 삭제 → B에서 사라짐
@@ -104,7 +105,7 @@ const S = __dirname + '/';
   // 서버에 a2(공유 안 한 것)가 올라갔는지
   console.log('A a2 still local & unshared', JSON.stringify(await A.evaluate(async () => { const i = (await GB.allItems()).find(x => x.id === 'a2'); return i && { shared: i.shared }; })));
   // 나가기
-  await B.click('nav.tabs [data-tab=set]'); await B.click('#famLeave'); await B.waitForTimeout(500);
+  await B.click('nav.tabs [data-tab=fam]'); await B.click('#famLeave'); await B.waitForTimeout(500);
   console.log('B left, members', JSON.stringify(groups.ABCD2345EFGH.members.map(m => m.nick)));
   console.log('calls', calls.length);
   await b.close();

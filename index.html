@@ -78,6 +78,11 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
 header h1 .logo{width:36px;height:36px;object-fit:contain;vertical-align:-8px;margin-right:6px}
+/* 가족 탭 */
+.famhero{background:var(--teal);color:var(--lime);border-radius:18px;padding:16px 16px 14px;margin:4px 0 12px}
+.famhero-t{font-size:1.25rem;font-weight:800}
+.famhero p{margin:4px 0 0;color:#E9EEC9;font-size:.88rem}
+#famSeg{margin:4px 0 10px}
 /* 가족 공유 */
 .row2{display:flex;gap:8px}.row2 .f{flex:1;min-width:0}.row2 .btn{flex:none}
 .famcode b{font-size:1.15rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -264,11 +269,14 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     </div>
   </section>
 
-  <!-- 설정 -->
-  <section id="tab-set" hidden>
+  <!-- 가족 -->
+  <section id="tab-fam" hidden>
+    <div class="famhero">
+      <div class="famhero-t">👪 가족 보관함</div>
+      <p id="famHeroSub">가족·친구와 기프티콘을 같이 보고 써요</p>
+    </div>
     <div class="card" id="famCard">
-      <h3>👪 가족 공유 보관함</h3>
-      <div id="famOff">
+            <div id="famOff">
         <p>가족·친구와 기프티콘을 같이 보고 써요. 누가 쓰면 모두의 보관함에서 사용 완료로 바뀌어요.</p>
         <label class="l">내 이름 (보관함에서 보일 이름)</label>
         <input class="f" id="famNick" maxlength="20" placeholder="예) 엄마, 수은">
@@ -279,7 +287,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <p class="hint" style="margin-top:10px">· 같이 보기로 표시한 기프티콘만 사진과 함께 서버(Supabase, 서울)에 저장되고, 나머지는 지금처럼 이 휴대폰 안에만 있어요.<br>· 초대 코드를 아는 사람은 누구나 들어올 수 있으니 가족·친구에게만 보내주세요.</p>
       </div>
       <div id="famOn" hidden>
-        <p><b id="famTitle"></b> · <span id="famCount"></span></p>
+        <p hidden><b id="famTitle"></b> · <span id="famCount"></span></p>
         <p class="famcode">초대 코드 <b id="famCodeShow"></b></p>
         <p id="famMembers" class="fammem"></p>
         <div class="btns" style="margin-top:8px">
@@ -292,6 +300,19 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <p class="hint" style="margin-top:10px">· 앱을 열 때마다 가족 보관함과 맞춰요.<br>· 나가도 받아온 기프티콘은 내 휴대폰에 남아요. 마지막 사람이 나가면 서버의 보관함과 사진이 모두 지워져요.</p>
       </div>
     </div>
+    <div id="famListWrap" hidden>
+      <div class="seg" id="famSeg">
+        <button data-ff="active" class="on">사용 가능</button>
+        <button data-ff="used">사용 완료</button>
+        <button data-ff="mine">내가 넣은 것</button>
+      </div>
+      <div class="grid" id="famGrid"></div>
+      <div class="empty" id="famEmpty" hidden></div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="tab-set" hidden>
     <div class="card">
       <h3>🔔 알림 시점</h3>
       <p>유효기간 며칠 전에 알려줄까요? (앱 알림과 캘린더 알람에 함께 적용)</p>
@@ -336,6 +357,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 <nav class="tabs"><div class="wrap">
   <button data-tab="list" class="on"><i>🎁</i>보관함</button>
   <button data-tab="cal"><i>📅</i>캘린더</button>
+  <button data-tab="fam"><i>👪</i>가족</button>
   <button data-tab="set"><i>⚙️</i>설정</button>
 </div></nav>
 

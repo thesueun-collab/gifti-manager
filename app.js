@@ -134,7 +134,7 @@ async function syncNow(quiet = true) {
     state.family = await FAM.get();
     if (changed) { state.items = await GB.allItems(); render(); if (state.tab === 'cal') renderCal(); }
     if (!quiet) toast(changed ? '가족 보관함과 맞췄어요' : '이미 최신이에요');
-    if (state.tab === 'set') renderFamily();
+    if (state.tab === 'fam') renderFamily();
   } catch (e) { if (!quiet) toast('지금은 연결이 안 돼요. 나중에 다시 맞출게요'); }
   finally { syncing = false; }
 }
@@ -148,6 +148,17 @@ async function reload() {
 }
 
 /* ───────── 보관함 목록 ───────── */
+function cardHTML(it) {
+    const dd = ddInfo(it);
+    const u = imgURL(it);
+    return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
+      <span class="dd ${dd.cls}">${dd.txt}</span>${it.shared ? `<span class="fam">👪${it.sharedBy ? ' ' + esc(it.sharedBy) : ''}</span>` : ''}
+      <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
+      <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
+      <div class="nm">${esc(it.name || '상품명 미입력')}</div>
+      ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : ''}
+      <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
+}
 function render() {
   const its = state.items;
   const active = its.filter(i => status(i) === 'active');
@@ -171,17 +182,7 @@ function render() {
   list.sort((a, b) => rank[status(a)] - rank[status(b)]
     || (status(a) === 'active' ? (a.expiry || '9999').localeCompare(b.expiry || '9999') : (b.expiry || '').localeCompare(a.expiry || '')));
 
-  $('#grid').innerHTML = list.map(it => {
-    const dd = ddInfo(it);
-    const u = imgURL(it);
-    return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
-      <span class="dd ${dd.cls}">${dd.txt}</span>${it.shared ? `<span class="fam">👪${it.sharedBy ? ' ' + esc(it.sharedBy) : ''}</span>` : ''}
-      <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
-      <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
-      <div class="nm">${esc(it.name || '상품명 미입력')}</div>
-      ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : ''}
-      <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
-  }).join('');
+  $('#grid').innerHTML = list.map(cardHTML).join('');
 
   const empty = $('#empty');
   empty.hidden = list.length > 0;
@@ -193,6 +194,7 @@ function render() {
   $('#brandList').innerHTML = [...new Set([...its.map(i => i.brand).filter(Boolean), ...BRANDS.map(b => b[0])])]
     .map(b => `<option value="${esc(b)}">`).join('');
   if (state.tab === 'cal') renderCal();
+  if (state.tab === 'fam') renderFamList();
 }
 
 $('#grid').addEventListener('click', e => {
@@ -236,9 +238,11 @@ function showTab(t) {
   $('#tab-list').hidden = t !== 'list';
   $('#tab-cal').hidden = t !== 'cal';
   $('#tab-set').hidden = t !== 'set';
-  $('#fab').hidden = t !== 'list';
+  $('#tab-fam').hidden = t !== 'fam';
+  $('#fab').hidden = !(t === 'list' || (t === 'fam' && state.family));
   if (t === 'cal') renderCal();
   if (t === 'set') renderSettings();
+  if (t === 'fam') { renderFamily(); syncNow(); }
   scrollTo(0, 0);
 }
 $('nav.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
@@ -854,8 +858,33 @@ function parseGifticon(raw, ocrLines) {
 
 /* ───────── 설정 ───────── */
 /* ───────── 가족 공유 보관함 ───────── */
+let famFilter = 'active';
+function renderFamList() {
+  const f = state.family;
+  $('#famListWrap').hidden = !f;
+  if (!f) return;
+  const mine = state.items.filter(i => i.shared);
+  const list = mine.filter(i => famFilter === 'used' ? status(i) !== 'active' : famFilter === 'mine' ? !i.sharedBy && status(i) === 'active' : status(i) === 'active')
+    .sort((a, b) => (famFilter === 'used' ? (b.expiry || '').localeCompare(a.expiry || '') : (a.expiry || '9999').localeCompare(b.expiry || '9999')));
+  $('#famGrid').innerHTML = list.map(cardHTML).join('');
+  $('#famEmpty').hidden = list.length > 0;
+  $('#famEmpty').innerHTML = famFilter === 'active'
+    ? '<div class="big">👪</div><p><b>아직 같이 보는 기프티콘이 없어요</b><br>보관함에서 기프티콘을 누르고 <b>가족 보관함에 넣기</b>를 누르거나<br>아래 <b>하나씩 골라 넣기</b>로 넣어보세요.</p>'
+    : '<p>해당하는 기프티콘이 없어요.</p>';
+}
+$('#famSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-ff]'); if (!b) return;
+  famFilter = b.dataset.ff;
+  document.querySelectorAll('#famSeg button').forEach(x => x.classList.toggle('on', x === b));
+  renderFamList();
+});
+$('#famGrid').addEventListener('click', e => { const b = e.target.closest('.gc'); if (b) openDetail(b.dataset.id); });
+
 async function renderFamily() {
   const f = state.family = await FAM.get();
+  $('.famhero-t').textContent = f ? `👪 ${f.name}` : '👪 가족 보관함';
+  $('#famHeroSub').textContent = f ? `${(f.members || []).length}명이 같이 써요 · 같이 보는 기프티콘 ${state.items.filter(i => i.shared && status(i) === 'active').length}개` : '가족·친구와 기프티콘을 같이 보고 써요';
+  if (state.tab === 'fam') { $('#fab').hidden = !f; renderFamList(); }
   $('#famOff').hidden = !!f; $('#famOn').hidden = !f;
   if (!f) { if (!$('#famNick').value) $('#famNick').value = (await GB.getMeta('nick')) || ''; return; }
   const me = await FAM.me();
@@ -956,7 +985,6 @@ $('#famLeave').onclick = async () => {
 };
 
 function renderSettings() {
-  renderFamily();
   const s = state.settings;
   $$('#setDays input').forEach(i => (i.checked = s.days.includes(+i.value)));
   $('#setHour').value = `${GB.pad(s.hour)}:00`;
@@ -1061,7 +1089,7 @@ async function takeShared() {
   const qs = new URLSearchParams(location.search);
   if (qs.get('shared')) await takeShared();
   if (qs.get('id')) { openDetail(qs.get('id')); history.replaceState(null, '', location.pathname); }
-  if (qs.get('join')) { showTab('set'); $('#famCode').value = FAM.fmtCode(qs.get('join')); history.replaceState(null, '', location.pathname); if (!state.family) { $('#famNick').focus(); toast('초대받았어요! 내 이름을 넣고 참여를 눌러주세요', 3500); } }
+  if (qs.get('join')) { showTab('fam'); $('#famCode').value = FAM.fmtCode(qs.get('join')); history.replaceState(null, '', location.pathname); if (!state.family) { $('#famNick').focus(); toast('초대받았어요! 내 이름을 넣고 참여를 눌러주세요', 3500); } }
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open) { reload().then(() => openDetail(e.data.open)); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
   setInterval(() => { if (!document.hidden && state.family) syncNow(); }, 60000);
