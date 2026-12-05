@@ -779,8 +779,10 @@ function parseGifticon(raw, ocrLines) {
     const c = l.replace(/\s/g, '');
     return (brandRx && brandRx.test(l) && c.length <= res.brand.length + 2) || (res.brand && c === res.brand.replace(/\s/g, ''));
   };
+  // 글자 비율: (ICE)·(L) 같은 괄호 속 옵션은 빼고 계산
+  const letterRatio = l => { const t = l.replace(/\([^)]{1,6}\)/g, '').replace(/\s/g, ''); return t ? (t.match(/[가-힣A-Za-z]/g) || []).length / t.length : 0; };
   const good = l => /[가-힣]{2,}|[A-Za-z]{3,}/.test(l) && l.length >= 2 && l.length <= 40 && !NOISE.test(l) && !LBL_ANY.test(l)
-    && (l.match(/[가-힣A-Za-z]/g) || []).length / l.replace(/\s/g, '').length > 0.5 && !onlyBrand(l);
+    && letterRatio(l) > 0.5 && !onlyBrand(l);
   const stripBrand = n => {
     let t = n.replace(/^\s*[\[【][^\]】]{1,16}[\]】]\s*/, '');
     if (brandRx) {
@@ -793,17 +795,25 @@ function parseGifticon(raw, ocrLines) {
   let name = labelVal(LBL_NAME);
   if (!name && bracket) name = bracket[2];
   if (!name && ocrLines && ocrLines.length) {
-    const L = ocrLines.map(l => ({ t: fix((l.text || '').normalize('NFKC')), h: l.bbox.y1 - l.bbox.y0, y0: l.bbox.y0, y1: l.bbox.y1, c: l.confidence }))
-      .filter(l => l.c >= 55 && good(l.t));
-    if (L.length) {
-      // 글자 크기: 줄 높이로 비교 (가장 큰 글씨 = 상품명인 경우가 대부분)
-      const top = L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a));
+    const all = ocrLines.map(l => ({ t: fix((l.text || '').normalize('NFKC')), h: l.bbox.y1 - l.bbox.y0, y0: l.bbox.y0, y1: l.bbox.y1, c: l.confidence }));
+    // 그림을 글자로 잘못 읽은 줄(신뢰도 낮음, 한글 없이 짧은 영문)은 버림
+    const real = l => l.c >= 70 && ((l.t.match(/[가-힣]/g) || []).length >= 2 || (l.t.match(/[A-Za-z]/g) || []).length >= 4);
+    const L = all.filter(l => good(l.t) && real(l));
+    // ① 브랜드만 있는 줄 바로 아래 줄 (기프티쇼·카카오톡 모두 '브랜드 → 상품명' 순서)
+    const bi = brandRx ? all.findIndex(l => l.c >= 50 && onlyBrand(l.t)) : -1;
+    const below = bi >= 0 && L.find(l => l.y0 >= all[bi].y1 - 2 && l.y0 - all[bi].y1 < all[bi].h * 2.5);
+    // ② 가장 큰 글씨 줄
+    const top = below || (L.length ? L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a)) : null);
+    if (top) {
       const i = L.indexOf(top), nx = L[i + 1];
       name = top.t;
       if (nx && nx.y0 - top.y1 < top.h * 0.8 && Math.abs(nx.h - top.h) < top.h * 0.2 && (name + nx.t).length <= 40) name += ' ' + nx.t;
     }
   }
   if (!name) name = lines.find(good) || '';
+  // 굵은 영문을 숫자로 잘못 읽는 흔한 경우 바로잡기: (106) → (ICE), (H0T) → (HOT)
+  if (name) name = name.replace(/\(\s*[1Il|]\s*[0OoCc]\s*[6EeGg]\s*\)/g, '(ICE)').replace(/\(\s*[Hh]\s*[0Oo]\s*[Tt7]\s*\)/g, '(HOT)')
+    .replace(/^\s*[1Il|][0OoCc][6Ee](?=[가-힣])/, 'ICE ');
   if (name) res.name = stripBrand(name);
   return res;
 }

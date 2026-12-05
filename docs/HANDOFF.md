@@ -68,4 +68,6 @@ cd docs/tools && npm test
 node amt.js
 # 인식 시험: 여러 모양의 가짜 기프티콘 5장 → 브랜드·상품명·카테고리 확인
 node ocr-cases.js
+# 진짜 캡처 시험: samples/ 폴더의 사진들 (바코드는 가린 것만 넣기)
+node real-samples.js
 ```
