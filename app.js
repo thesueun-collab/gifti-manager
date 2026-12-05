@@ -184,21 +184,34 @@ $('nav.tabs').addEventListener('click', e => { const b = e.target.closest('butto
 function renderCal() {
   const m = state.month;
   const y = m.getFullYear(), mo = m.getMonth();
-  $('#calTitle').textContent = `${y}년 ${mo + 1}월`;
+  const EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  $('#calTitle').textContent = EN[mo];
+  $('#calSub').textContent = `${y}년 ${mo + 1}월`;
   const first = new Date(y, mo, 1).getDay();
   const days = new Date(y, mo + 1, 0).getDate();
   const today = GB.todayStr();
   const byDay = {};
   for (const it of state.items) if (it.expiry) (byDay[it.expiry] ||= []).push(it);
+  const rank = it => ({ urgent: 0, soon: 1, ok: 2, off: 3 }[ddInfo(it).cls] ?? 2);
 
-  let h = '일월화수목금토'.split('').map(w => `<div class="w">${w}</div>`).join('');
-  for (let i = 0; i < first; i++) h += '<div class="d out"></div>';
+  let h = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(w => `<div class="w">${w}</div>`).join('');
+  for (let i = 0; i < first; i++) h += `<div class="x p${(i + 2) % 4}"></div>`;
   for (let d = 1; d <= days; d++) {
     const key = `${y}-${GB.pad(mo + 1)}-${GB.pad(d)}`;
-    const its = byDay[key] || [];
-    h += `<button class="d ${key === today ? 'today' : ''} ${key === state.selDay ? 'sel' : ''}" data-day="${key}">${d}
-      <span class="dots">${its.slice(0, 6).map(it => `<span class="${ddInfo(it).cls}"></span>`).join('')}</span></button>`;
+    const its = (byDay[key] || []).slice().sort((a, b) => rank(a) - rank(b));
+    const top = its[0], u = top && imgURL(top), dd = top && ddInfo(top);
+    const cls = ['d', key === today && 'today', key === state.selDay && 'sel', u && 'img', top && 'has', top && dd.cls === 'off' && 'off'].filter(Boolean).join(' ');
+    h += `<button class="${cls}" data-day="${key}" ${u ? `style="background-image:url('${u}')"` : ''} aria-label="${mo + 1}월 ${d}일${its.length ? `, 만료 ${its.length}개` : ''}">`
+      + `<span class="n">${GB.pad(d)}</span>`
+      + (top && !u ? `<span class="em">${catEmoji(top)}</span><span class="br">${esc(top.brand || top.name || '')}</span>` : '')
+      + (its.length > 1 ? `<span class="more">+${its.length - 1}</span>` : '')
+      + (top && (dd.cls === 'urgent' || dd.cls === 'soon') && u ? `<span class="tg ${dd.cls}">${dd.txt}</span>` : '')
+      + '</button>';
   }
+  const tail = (7 - (first + days) % 7) % 7;
+  for (let i = 0; i < tail; i++) h += `<div class="x p${i % 4}"></div>`;
+  const cnt = state.items.filter(it => it.expiry && it.expiry.startsWith(`${y}-${GB.pad(mo + 1)}`) && ddInfo(it).cls !== 'off').length;
+  $('#calNote').textContent = cnt ? `이번 달 챙길 기프티콘 ${cnt}개 ♡` : '이번 달은 마감되는 기프티콘이 없어요 ♡';
   $('#cal').innerHTML = h;
 
   // 선택한 날짜, 없으면 이번 달 만료 목록

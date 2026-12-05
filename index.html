@@ -6,6 +6,7 @@
 <title>내 기프티콘 보관함</title>
 <meta name="theme-color" content="#1A4862">
 <link rel="stylesheet" href="fonts/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="fonts/nanum-pen-script.css">
 <meta name="description" content="받은 기프티콘을 모아두고 유효기간을 알림·캘린더로 챙겨줘요">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -76,20 +77,48 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
-/* 캘린더 */
-.calhead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
-.calhead b{font-size:1.1rem}
-.calhead button{border:1px solid var(--line);background:var(--card);border-radius:10px;width:38px;height:34px}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
-.cal .w{text-align:center;font-size:.75rem;color:var(--sub);padding:2px 0}
+/* 캘린더 — 핀터레스트 다이어리 느낌 */
+:root{--paper:#FFFEF8;--grid:#E4E8C8;--blush:#F2D4CF;--pen:"Nanum Pen Script",cursive}
+@media (prefers-color-scheme: dark){:root{--paper:#142A36;--grid:#2A4756;--blush:#6B4A50}}
+.board{position:relative;margin:2px -4px 14px;padding:26px 10px 14px;border-radius:24px;overflow:hidden;
+  background:repeating-linear-gradient(135deg,#0000 0 14px,#1A48620b 14px 15px),linear-gradient(160deg,var(--lime),var(--soft) 55%,var(--blush))}
+.board .tape{position:absolute;z-index:2;height:24px;width:92px;opacity:.85;box-shadow:0 1px 2px #0002}
+.board .tape.t1{top:12px;left:18px;transform:rotate(-8deg);background:repeating-linear-gradient(90deg,var(--lime) 0 8px,#fff8 8px 16px)}
+.board .tape.t2{top:10px;right:22px;transform:rotate(7deg);background:var(--blush);background-image:radial-gradient(#fff9 1.5px,#0000 2px);background-size:9px 9px}
+.board .sticker{position:absolute;z-index:2;top:16px;right:110px;font-size:1.6rem;transform:rotate(12deg);filter:drop-shadow(0 2px 2px #0002)}
+.paper{position:relative;background:var(--paper);border-radius:20px;padding:14px 10px 12px;box-shadow:0 8px 24px #1A486222}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.calhead .ttl{text-align:center;line-height:1}
+.calhead .ttl b{display:block;font-size:2.5rem;font-weight:800;letter-spacing:-.04em;color:var(--teal)}
+@media (prefers-color-scheme: dark){.calhead .ttl b{color:var(--lime)}}
+.calhead .ttl span{font-family:var(--pen);font-size:1.35rem;color:var(--sub)}
+.calhead button{border:0;background:var(--soft);color:var(--text);border-radius:50%;width:36px;height:36px;font-size:1.2rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--grid);border-left:1px solid var(--grid);margin-bottom:2px}
+.cal>*{border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);min-width:0}
+.cal .w{font-size:.62rem;font-weight:600;letter-spacing:.04em;color:var(--sub);padding:4px 4px 3px}
 .cal .w:first-child{color:var(--red)}
-.cal .d{aspect-ratio:1/1.05;border-radius:10px;background:var(--card);border:1px solid var(--line);padding:3px;font-size:.8rem;display:flex;flex-direction:column;align-items:center;gap:2px}
-.cal .d.out{visibility:hidden}
-.cal .d.today{border-color:var(--accent);border-width:2px}
-.cal .d.sel{background:var(--soft)}
-.cal .d .dots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
-.cal .d .dots span{width:7px;height:7px;border-radius:50%;background:var(--green)}
-.cal .d .dots span.soon{background:var(--orange)}.cal .d .dots span.urgent{background:var(--red)}.cal .d .dots span.off{background:var(--gray)}
+.cal .d{border:0;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);position:relative;aspect-ratio:1/1.3;background:transparent center/cover no-repeat;border-radius:0;padding:3px 4px;
+  font-size:.66rem;color:var(--sub);text-align:left;display:block;overflow:hidden}
+.cal .d .n{position:absolute;top:3px;left:4px;z-index:1;font-variant-numeric:tabular-nums}
+.cal .d.img .n{background:var(--paper);color:var(--text);border-radius:6px;padding:0 3px}
+.cal .d.today{background-color:var(--lime);color:var(--teal)}
+.cal .d.today:not(.has)::after{content:"오늘";position:absolute;left:0;right:0;bottom:4px;text-align:center;font-family:var(--pen);font-size:1.05rem;color:var(--teal)}
+.cal .d.today .br{color:var(--teal)}
+.cal .d.today .n{background:var(--teal);color:var(--lime);border-radius:6px;padding:0 3px}
+.cal .d.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.cal .d .em{position:absolute;inset:16px 0 14px;display:grid;place-items:center;font-size:1.25rem}
+.cal .d .br{position:absolute;left:1px;right:1px;bottom:2px;text-align:center;font-family:var(--pen);font-size:.95rem;line-height:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d .more{position:absolute;right:3px;top:3px;z-index:1;background:var(--teal);color:var(--lime);border-radius:999px;font-size:.6rem;font-weight:700;padding:0 5px}
+.cal .d .tg{position:absolute;right:2px;bottom:1px;z-index:1;font-family:var(--pen);font-size:1rem;line-height:1;padding:1px 4px;border-radius:6px;background:var(--paper)}
+.cal .d .tg.urgent{color:var(--red)}.cal .d .tg.soon{color:var(--orange)}
+.cal .d.img .br{display:none}
+.cal .d.off{filter:grayscale(1);opacity:.6}
+.cal .x{aspect-ratio:1/1.3}
+.cal .x.p0{background:repeating-conic-gradient(var(--soft) 0 25%,#0000 0 50%) 0 0/12px 12px}
+.cal .x.p1{background:repeating-linear-gradient(90deg,var(--soft) 0 6px,#0000 6px 12px)}
+.cal .x.p2{background:radial-gradient(var(--grid) 1.6px,#0000 2px) 0 0/10px 10px}
+.cal .x.p3{background:var(--blush);opacity:.45}
+.calnote{font-family:var(--pen);font-size:1.2rem;color:var(--sub);text-align:center;margin:8px 0 0}
 .list .li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:6px;width:100%;text-align:left}
 .list .li .t{width:46px;height:46px;border-radius:10px;background:var(--soft) center top/cover;flex:none;display:grid;place-items:center}
 .list .li .x{flex:1;min-width:0}
@@ -184,12 +213,18 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
   <!-- 캘린더 -->
   <section id="tab-cal" hidden>
-    <div class="calhead">
-      <button id="prevM" aria-label="이전 달">‹</button>
-      <b id="calTitle"></b>
-      <button id="nextM" aria-label="다음 달">›</button>
+    <div class="board">
+      <i class="tape t1"></i><i class="tape t2"></i><span class="sticker" aria-hidden="true">🎁</span>
+      <div class="paper">
+        <div class="calhead">
+          <button id="prevM" aria-label="이전 달">‹</button>
+          <div class="ttl"><b id="calTitle"></b><span id="calSub"></span></div>
+          <button id="nextM" aria-label="다음 달">›</button>
+        </div>
+        <div class="cal" id="cal"></div>
+        <p class="calnote" id="calNote"></p>
+      </div>
     </div>
-    <div class="cal" id="cal"></div>
     <div class="list" id="dayList"></div>
     <div class="card">
       <h3>📅 휴대폰 캘린더에 넣기</h3>
