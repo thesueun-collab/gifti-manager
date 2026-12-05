@@ -1,4 +1,4 @@
-/* 내 기프티콘 보관함 — 화면 로직 */
+/* 나만의 기프티콘 매니저 — 화면 로직 */
 /* global GB, Tesseract */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
