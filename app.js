@@ -51,26 +51,71 @@ const CATS = [
   ['shop', '쇼핑·상품권', '🛍️'], ['culture', '영화·문화', '🎬'], ['etc', '기타', '🎁'],
 ];
 const CAT = Object.fromEntries(CATS.map(([id, name, emoji]) => [id, { name, emoji }]));
-const BRAND_CAT = {
-  cafe: ['스타벅스', '투썸플레이스', '이디야커피', '메가MGC커피', '컴포즈커피', '빽다방', '폴바셋', '할리스', '커피빈', '파스쿠찌', '공차'],
-  dessert: ['배스킨라빈스', '던킨', '파리바게뜨', '뚜레쥬르', '설빙'],
-  food: ['맥도날드', '버거킹', '롯데리아', 'KFC', '맘스터치', 'BBQ', 'BHC', '교촌치킨', '굽네치킨', '도미노피자', '피자헛', '배달의민족', '요기요', '아웃백', '빕스'],
-  cvs: ['CU', 'GS25', '세븐일레븐', '이마트24'],
-  shop: ['올리브영', '다이소', '이마트', '신세계상품권', '네이버페이', '컬처랜드'],
-  culture: ['CGV', '메가박스', '롯데시네마', '교보문고'],
-};
+// 브랜드 사전: [이름, 찾는 규칙, 카테고리]. 위에 있을수록 먼저 맞춰봄 (이마트24 → 이마트 순서처럼)
+const BRAND_DB = [
+  // 카페
+  ['스타벅스', /스타벅스|starbucks/i, 'cafe'], ['투썸플레이스', /투썸|twosome/i, 'cafe'], ['이디야커피', /이디야|ediya/i, 'cafe'],
+  ['메가MGC커피', /메가\s*(mgc|m\s*g\s*c)?\s*커피|메가.{1,5}커피|mega\s*(mgc)?\s*coffee/i, 'cafe'], ['컴포즈커피', /컴포즈|compose\s*coffee/i, 'cafe'],
+  ['빽다방', /빽다방|빽\s*다방/, 'cafe'], ['폴바셋', /폴\s*바셋|paul\s*bassett/i, 'cafe'], ['할리스', /할리스|hollys/i, 'cafe'],
+  ['커피빈', /커피빈|coffee\s*bean/i, 'cafe'], ['파스쿠찌', /파스쿠찌|pascucci/i, 'cafe'], ['공차', /공차|gong\s*cha/i, 'cafe'],
+  ['엔제리너스', /엔제리너스|엔젤리너스|angel-?in-?us/i, 'cafe'], ['탐앤탐스', /탐앤탐스|탐탐|tom\s*n\s*toms/i, 'cafe'],
+  ['더벤티', /더\s*벤티|the\s*venti/i, 'cafe'], ['매머드커피', /매머드/, 'cafe'], ['카페베네', /카페\s*베네/, 'cafe'],
+  ['커피나무', /커피나무/, 'cafe'], ['블루보틀', /블루\s*보틀|blue\s*bottle/i, 'cafe'], ['스무디킹', /스무디\s*킹|smoothie\s*king/i, 'cafe'],
+  ['쥬씨', /쥬씨|juicy/i, 'cafe'], ['텐퍼센트커피', /텐퍼센트|10\s*%\s*커피/, 'cafe'], ['감성커피', /감성\s*커피/, 'cafe'],
+  ['하삼동커피', /하삼동/, 'cafe'], ['달콤커피', /달콤\s*커피/, 'cafe'], ['테라로사', /테라로사/, 'cafe'], ['아티제', /아티제|artisee/i, 'cafe'],
+  ['카페봄봄', /카페\s*봄봄/, 'cafe'], ['요거프레소', /요거프레소/, 'cafe'], ['셀렉토커피', /셀렉토/, 'cafe'],
+  // 디저트·베이커리
+  ['배스킨라빈스', /배스킨|베스킨|baskin/i, 'dessert'], ['던킨', /던킨|dunkin/i, 'dessert'], ['파리바게뜨', /파리\s*바게/, 'dessert'],
+  ['뚜레쥬르', /뚜레쥬르|tous\s*les\s*jours/i, 'dessert'], ['설빙', /설빙/, 'dessert'], ['크리스피크림', /크리스피\s*크림|krispy/i, 'dessert'],
+  ['노티드', /노티드|knotted/i, 'dessert'], ['성심당', /성심당/, 'dessert'], ['하겐다즈', /하겐다즈|haagen/i, 'dessert'],
+  ['나뚜루', /나뚜루/, 'dessert'], ['요아정', /요아정|요거트\s*아이스크림의\s*정석/, 'dessert'], ['디저트39', /디저트\s*39/, 'dessert'],
+  ['도레도레', /도레도레/, 'dessert'], ['삼송빵집', /삼송빵집/, 'dessert'], ['이성당', /이성당/, 'dessert'], ['신라명과', /신라명과/, 'dessert'],
+  // 편의점 (이마트 앞에)
+  ['이마트24', /이마트\s*24|emart\s*24/i, 'cvs'], ['CU', /\bCU\b|씨유/, 'cvs'], ['GS25', /GS\s*25|지에스\s*25/i, 'cvs'],
+  ['세븐일레븐', /세븐\s*일레븐|7\s*-?\s*eleven/i, 'cvs'], ['미니스톱', /미니스톱/, 'cvs'],
+  // 외식·배달
+  ['맥도날드', /맥도날드|mcdonald/i, 'food'], ['버거킹', /버거킹|burger\s*king/i, 'food'], ['롯데리아', /롯데리아|lotteria/i, 'food'],
+  ['KFC', /\bKFC\b|케이에프씨/i, 'food'], ['맘스터치', /맘스터치|mom'?s\s*touch/i, 'food'], ['쉐이크쉑', /쉐이크\s*쉑|shake\s*shack/i, 'food'],
+  ['노브랜드버거', /노브랜드\s*버거/, 'food'], ['프랭크버거', /프랭크\s*버거/, 'food'], ['서브웨이', /서브웨이|써브웨이|subway/i, 'food'],
+  ['이삭토스트', /이삭\s*토스트/, 'food'], ['에그드랍', /에그\s*드랍/, 'food'],
+  ['BBQ', /\bBBQ\b|비비큐/i, 'food'], ['BHC', /\bBHC\b|비에이치씨/i, 'food'], ['교촌치킨', /교촌/, 'food'], ['굽네치킨', /굽네/, 'food'],
+  ['60계치킨', /60\s*계/, 'food'], ['처갓집양념치킨', /처갓집/, 'food'], ['네네치킨', /네네\s*치킨/, 'food'], ['페리카나', /페리카나/, 'food'],
+  ['멕시카나', /멕시카나/, 'food'], ['노랑통닭', /노랑\s*통닭/, 'food'], ['자담치킨', /자담/, 'food'], ['호식이두마리치킨', /호식이/, 'food'],
+  ['푸라닭', /푸라닭/, 'food'], ['지코바', /지코바/, 'food'], ['또래오래', /또래오래/, 'food'], ['깐부치킨', /깐부/, 'food'], ['바른치킨', /바른\s*치킨/, 'food'],
+  ['도미노피자', /도미노/, 'food'], ['피자헛', /피자헛|pizza\s*hut/i, 'food'], ['파파존스', /파파존스|papa\s*john/i, 'food'],
+  ['미스터피자', /미스터\s*피자/, 'food'], ['피자스쿨', /피자스쿨/, 'food'], ['반올림피자', /반올림\s*피자/, 'food'], ['피자알볼로', /알볼로/, 'food'],
+  ['엽기떡볶이', /엽기\s*떡볶이|동대문\s*엽기/, 'food'], ['신전떡볶이', /신전\s*떡볶이/, 'food'], ['배떡', /배떡/, 'food'], ['죠스떡볶이', /죠스/, 'food'],
+  ['두끼', /두끼/, 'food'], ['본죽', /본죽/, 'food'], ['본도시락', /본도시락/, 'food'], ['한솥도시락', /한솥/, 'food'],
+  ['애슐리', /애슐리|ashley/i, 'food'], ['아웃백', /아웃백|outback/i, 'food'], ['빕스', /빕스|\bVIPS\b/i, 'food'],
+  ['쿠우쿠우', /쿠우쿠우/, 'food'], ['명륜진사갈비', /명륜진사/, 'food'], ['역전우동', /역전\s*우동/, 'food'],
+  ['배달의민족', /배달의\s*민족|배민/, 'food'], ['요기요', /요기요/, 'food'], ['쿠팡이츠', /쿠팡\s*이츠/, 'food'],
+  // 영화·문화 (메가박스·롯데시네마는 롯데·메가 계열 앞에)
+  ['CGV', /\bCGV\b/i, 'culture'], ['메가박스', /메가\s*박스|megabox/i, 'culture'], ['롯데시네마', /롯데\s*시네마/, 'culture'],
+  ['교보문고', /교보문고/, 'culture'], ['예스24', /예스\s*24|yes\s*24/i, 'culture'], ['알라딘', /알라딘/, 'culture'],
+  ['영풍문고', /영풍문고/, 'culture'], ['인터파크', /인터파크/, 'culture'], ['멜론', /멜론\s*(이용권|스트리밍)/, 'culture'],
+  // 쇼핑·상품권
+  ['올리브영', /올리브\s*영|olive\s*young/i, 'shop'], ['다이소', /다이소/, 'shop'], ['이마트', /이마트|e-?mart/i, 'shop'],
+  ['홈플러스', /홈플러스/, 'shop'], ['롯데마트', /롯데\s*마트/, 'shop'], ['롯데백화점', /롯데\s*백화점|롯데\s*상품권/, 'shop'],
+  ['현대백화점', /현대\s*백화점/, 'shop'], ['신세계상품권', /신세계/, 'shop'], ['갤러리아', /갤러리아/, 'shop'],
+  ['컬처랜드', /컬처랜드|컬쳐랜드|문화상품권/, 'shop'], ['해피머니', /해피머니/, 'shop'], ['북앤라이프', /북앤라이프|도서문화상품권/, 'shop'],
+  ['네이버페이', /네이버\s*페이|naver\s*pay/i, 'shop'], ['카카오페이', /카카오\s*페이/, 'shop'], ['구글플레이', /구글\s*플레이|google\s*play/i, 'shop'],
+  ['쿠팡', /쿠팡/, 'shop'], ['무신사', /무신사/, 'shop'], ['이니스프리', /이니스프리/, 'shop'], ['러쉬', /러쉬|\bLUSH\b/i, 'shop'],
+  ['시코르', /시코르/, 'shop'], ['아리따움', /아리따움/, 'shop'], ['GS더프레시', /GS\s*더\s*프레시/i, 'shop'],
+];
+const BRANDS = BRAND_DB.map(([n, rx]) => [n, rx]);
+const BRAND_CAT = {};
+for (const [n, , c] of BRAND_DB) (BRAND_CAT[c] ||= []).push(n);
+const findBrand = s => s && BRAND_DB.find(([n, rx]) => n === s || rx.test(s) || rx.test(s.replace(/\s+/g, '')));
 function guessCat(brand = '', name = '') {
-  if (brand) {
-    const known = BRANDS.find(([n, rx]) => n === brand || rx.test(brand));
-    if (known) for (const [c, list] of Object.entries(BRAND_CAT)) if (list.includes(known[0])) return c;
-  }
+  const known = findBrand(brand);
+  if (known) return known[2];
   const t = `${brand} ${name}`;
-  if (/커피|카페|라떼|아메리카노|음료|티\b|스무디|프라푸치노/.test(t)) return 'cafe';
-  if (/케이크|케익|아이스크림|도넛|빵|베이커리|마카롱|빙수|디저트|쿠키/.test(t)) return 'dessert';
-  if (/치킨|피자|버거|햄버거|세트|식사|레스토랑|떡볶이|족발|보쌈|배달|뷔페|식당/.test(t)) return 'food';
-  if (/편의점|우유|삼각김밥|도시락/.test(t)) return 'cvs';
-  if (/상품권|기프트카드|금액권|포인트|화장품|마트|백화점/.test(t)) return 'shop';
-  if (/영화|관람|시네마|도서|책|공연|문화/.test(t)) return 'culture';
+  if (/커피|카페|라떼|아메리카노|에스프레소|음료|\b티\b|밀크티|스무디|프라푸치노|에이드|주스|버블티/.test(t)) return 'cafe';
+  if (/케이크|케익|아이스크림|도넛|도너츠|빵|베이커리|마카롱|빙수|디저트|쿠키|와플|파이|타르트|젤라또|요거트/.test(t)) return 'dessert';
+  if (/편의점|삼각김밥|컵라면|바나나우유/.test(t)) return 'cvs';
+  if (/치킨|통닭|피자|버거|햄버거|세트|식사|레스토랑|떡볶이|족발|보쌈|배달|뷔페|식당|분식|김밥|초밥|스시|고기|갈비|삼겹|국밥|우동|라멘|파스타|샌드위치|토스트|도시락|죽\b/.test(t)) return 'food';
+  if (/영화|관람|시네마|도서|책|공연|문화|전시|티켓|입장권|스트리밍|이용권/.test(t)) return 'culture';
+  if (/상품권|기프트카드|금액권|포인트|화장품|마트|백화점|쇼핑|페이|충전|교환권/.test(t)) return 'shop';
   return 'etc';
 }
 const catOf = it => (CAT[it.category] ? it.category : guessCat(it.brand, it.name));
@@ -229,9 +274,66 @@ function renderCal() {
 $('#cal').addEventListener('click', e => {
   const b = e.target.closest('[data-day]');
   if (!b) return;
-  state.selDay = state.selDay === b.dataset.day ? null : b.dataset.day;
+  const its = state.items.filter(it => it.expiry === b.dataset.day);
+  state.selDay = its.length ? b.dataset.day : (state.selDay === b.dataset.day ? null : b.dataset.day);
   renderCal();
+  if (its.length) openUseView(its); // 기프티콘이 있는 날은 바로 크게 띄워서 매장에서 보여주기
 });
+
+/* ───────── 바로 쓰기 화면 (크게 띄우기) ───────── */
+let wakeLock = null;
+function openUseView(its) {
+  const rank = it => (it.used ? 2 : GB.daysLeft(it.expiry) < 0 ? 1 : 0);
+  its = its.slice().sort((a, b) => rank(a) - rank(b) || (imgURL(b) ? 1 : 0) - (imgURL(a) ? 1 : 0));
+  const v = document.createElement('div');
+  v.className = 'useview';
+  v.innerHTML = `<div class="uv-top"><span class="uv-cnt">${its.length > 1 ? `1 / ${its.length}` : ''}</span><button class="uv-x" aria-label="닫기">닫기 ✕</button></div>
+    <div class="uv-pages">${its.map(it => {
+      const u = imgURL(it), dd = ddInfo(it);
+      return `<section class="uv-page" data-id="${it.id}">
+        <div class="uv-head"><b>${esc(GB.label(it))}</b><span class="uv-dd ${dd.cls}">${dd.txt}</span></div>
+        ${it.isAmount ? `<p class="uv-amt">남은 금액 <b>${won(it.balance)}</b></p>` : ''}
+        ${u ? `<img src="${u}" alt="${esc(GB.label(it))} 기프티콘">` : `<div class="uv-noimg">${catEmoji(it)}<small>저장된 사진이 없어요</small></div>`}
+        ${it.code ? `<p class="uv-code">${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</p>` : ''}
+        <p class="uv-tip">☀️ 화면 밝기를 올리고 바코드를 보여주세요</p>
+        <div class="uv-btns">
+          ${it.used ? '' : it.isAmount ? '<button class="btn pri" data-act="spend">💳 쓴 금액 입력</button>' : '<button class="btn pri" data-act="used">✅ 사용 완료</button>'}
+          <button class="btn" data-act="detail">상세 보기</button>
+        </div></section>`;
+    }).join('')}</div>`;
+  document.body.appendChild(v);
+  document.body.style.overflow = 'hidden';
+  const close = () => {
+    v.remove(); document.body.style.overflow = '';
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    window.removeEventListener('popstate', onPop);
+  };
+  const onPop = () => close();
+  history.pushState({ uv: 1 }, ''); // 휴대폰 뒤로가기로 닫기
+  window.addEventListener('popstate', onPop);
+  const shut = () => { if (history.state && history.state.uv) history.back(); else close(); };
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => (wakeLock = l)).catch(() => {}); } catch (e) { /* 미지원 */ }
+  const pages = v.querySelector('.uv-pages');
+  pages.addEventListener('scroll', () => {
+    const i = Math.round(pages.scrollLeft / pages.clientWidth);
+    if (its.length > 1) v.querySelector('.uv-cnt').textContent = `${i + 1} / ${its.length}`;
+  }, { passive: true });
+  v.addEventListener('click', async e => {
+    if (e.target.closest('.uv-x')) return shut();
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const it = state.items.find(i => i.id === btn.closest('.uv-page').dataset.id);
+    if (btn.dataset.act === 'used') {
+      it.used = true; it.usedAt = GB.todayStr();
+      await GB.putItem(it);
+      shut(); toast('사용 완료로 옮겼어요 🎉'); reload();
+    } else {
+      shut();
+      openDetail(it.id);
+      if (btn.dataset.act === 'spend') setTimeout(() => openSpend(it), 50);
+    }
+  });
+}
 $('#dayList').addEventListener('click', e => { const b = e.target.closest('.li'); if (b) openDetail(b.dataset.id); });
 $('#prevM').onclick = () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); state.selDay = null; renderCal(); };
 $('#nextM').onclick = () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); state.selDay = null; renderCal(); };
@@ -544,11 +646,26 @@ function getWorker() {
   return workerP;
 }
 async function shrink(file, maxW = 1400) {
+  // 글자 인식이 잘 되게: 작은 캡처는 키우고, 흑백으로 바꾼 뒤 대비를 올림
   const bmp = await createImageBitmap(file);
-  const r = Math.min(1, maxW / bmp.width);
+  const r = Math.min(maxW / bmp.width, 2.5);
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(bmp, 0, 0, c.width, c.height);
+  try {
+    const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) { const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = g; sum += g; }
+    const dark = sum / (d.length / 4) < 110; // 어두운 화면 캡처면 밝기 뒤집기
+    for (let i = 0; i < d.length; i += 4) {
+      let g = dark ? 255 - d[i] : d[i];
+      g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128));
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    x.putImageData(im, 0, 0);
+  } catch (e) { /* 그대로 사용 */ }
   return c;
 }
 async function runOCR(file) {
@@ -560,7 +677,7 @@ async function runOCR(file) {
     const [w, canvas] = await Promise.all([getWorker(), shrink(file)]);
     const { data } = await w.recognize(canvas);
     if (token !== ocrToken) return;
-    const r = parseGifticon(data.text);
+    const r = parseGifticon(data.text, data.lines);
     const filled = [];
     if (r.expiry && !$('#fExpiry').value) { $('#fExpiry').value = r.expiry; filled.push('유효기간'); }
     if (r.brand && !$('#fBrand').value) { $('#fBrand').value = r.brand; filled.push('브랜드'); }
@@ -582,28 +699,24 @@ async function runOCR(file) {
   }
 }
 
-const BRANDS = [
-  ['스타벅스', /스타벅스|starbucks/i], ['투썸플레이스', /투썸|twosome/i], ['이디야커피', /이디야|ediya/i],
-  ['메가MGC커피', /메가\s*(mgc)?\s*커피|mega\s*(mgc)?\s*coffee/i], ['컴포즈커피', /컴포즈|compose\s*coffee/i], ['빽다방', /빽다방/],
-  ['폴바셋', /폴\s*바셋|paul\s*bassett/i], ['할리스', /할리스|hollys/i], ['커피빈', /커피빈|coffee\s*bean/i], ['파스쿠찌', /파스쿠찌/],
-  ['배스킨라빈스', /배스킨|베스킨|baskin/i], ['던킨', /던킨|dunkin/i], ['파리바게뜨', /파리바게/], ['뚜레쥬르', /뚜레쥬르/],
-  ['설빙', /설빙/], ['공차', /공차|gong\s*cha/i], ['이마트24', /이마트\s*24|emart\s*24/i], ['CU', /\bCU\b|씨유/],
-  ['GS25', /GS\s*25/i], ['세븐일레븐', /세븐일레븐|7\s*-?\s*eleven/i], ['맥도날드', /맥도날드|mcdonald/i], ['버거킹', /버거킹|burger\s*king/i],
-  ['롯데리아', /롯데리아/], ['KFC', /\bKFC\b/], ['맘스터치', /맘스터치/], ['BBQ', /\bBBQ\b|비비큐/i], ['BHC', /\bBHC\b|비에이치씨/i],
-  ['교촌치킨', /교촌/], ['굽네치킨', /굽네/], ['도미노피자', /도미노/], ['피자헛', /피자헛/], ['올리브영', /올리브영|olive\s*young/i],
-  ['다이소', /다이소/], ['이마트', /이마트/], ['신세계상품권', /신세계/], ['배달의민족', /배달의\s*민족|배민/], ['요기요', /요기요/],
-  ['CGV', /\bCGV\b/i], ['메가박스', /메가박스/], ['롯데시네마', /롯데시네마/], ['아웃백', /아웃백/], ['빕스', /빕스|\bVIPS\b/i],
-  ['교보문고', /교보문고/], ['컬처랜드', /컬처랜드|컬쳐랜드|문화상품권/], ['네이버페이', /네이버\s*페이|naver\s*pay/i],
-];
-
 // OCR 결과 글에서 유효기간·브랜드·상품명·바코드 번호 찾기
-function parseGifticon(raw) {
+// raw: 읽은 글 전체, ocrLines: Tesseract 줄 정보(글자 크기·신뢰도) — 있으면 상품명 고를 때 씀
+const sp = w => w.split('').join('\\s*');
+const LBL_BRAND = new RegExp(`^\\s*(?:${['교환처', '사용처', '사용매장', '사용가능매장', '교환매장', '교환장소', '브랜드', '사용브랜드'].map(sp).join('|')})\\s*[:：]?\\s*`);
+const LBL_NAME = new RegExp(`^\\s*(?:${['상품명', '제품명', '교환상품', '상품', '메뉴', '품목'].map(sp).join('|')})\\s*[:：]?\\s*`);
+const LBL_ANY = new RegExp(`^\\s*(?:${['교환처', '사용처', '유효기간', '유효기한', '사용기한', '만료일', '주문번호', '쿠폰번호', '상품명', '제품명', '상품', '브랜드', '발행일', '구매일', '수량', '금액', '잔액'].map(sp).join('|')})`);
+const NOISE = /유효|기간|기한|만료|교환|사용처|주문|바코드|번호|보낸|받는|발신|수신|일시|구매|결제|안내|유의|주의|문의|고객|약관|환불|취소|연장|선물함|선물하기|선물\s*보관|사용하기|저장하기|공유|더보기|http|www|\.com|카카오톡|kakao|기프티쇼|기프티콘|쿠폰함|\d{1,2}:\d{2}|\d{4}[.\-/]/i;
+const cleanVal = v => v.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[|_{}<>※*•·]/g, ' ').replace(/(전\s*)?매장|일부\s*제외|등$/g, ' ').replace(/\s+/g, ' ').trim();
+
+function parseGifticon(raw, ocrLines) {
   // 한 글자씩 띄어 읽힌 줄(스 타 벅 스)은 붙여주기
-  const lines = raw.split('\n').map(l => {
+  const fix = l => {
     const t = l.trim().replace(/\s+/g, ' ');
     const tok = t.split(' ');
     return tok.length > 2 && tok.filter(x => x.length === 1).length / tok.length > 0.5 ? t.replace(/(?<=[가-힣]) (?=[가-힣])/g, '') : t;
-  }).filter(Boolean);
+  };
+  raw = (raw || '').normalize('NFKC'); // 전각 글자(Ｌ, １) → 보통 글자
+  const lines = raw.split('\n').map(fix).filter(Boolean);
   const text = lines.join('\n');
   const flat = text.replace(/\s+/g, '');
   const res = {};
@@ -624,9 +737,25 @@ function parseGifticon(raw) {
     const pool = found.some(f => f.key) ? found.filter(f => f.key) : found;
     res.expiry = pool.map(f => f.ymd).sort().pop();
   }
-  // "유효기간 90일" 같은 경우는 날짜가 없으니 비워둠
 
-  for (const [name, rx] of BRANDS) if (rx.test(text) || rx.test(flat)) { res.brand = name; break; }
+  // 라벨 뒤의 값: "교환처 스타벅스" 같은 줄, 또는 라벨만 있고 값은 다음 줄
+  const labelVal = rx => {
+    for (let i = 0; i < lines.length; i++) {
+      if (!rx.test(lines[i])) continue;
+      let v = cleanVal(lines[i].replace(rx, ''));
+      if (!v && lines[i + 1] && !LBL_ANY.test(lines[i + 1])) v = cleanVal(lines[i + 1]);
+      if (v && /[가-힣A-Za-z]{2,}/.test(v) && v.length <= 30) return v;
+    }
+    return '';
+  };
+
+  // 1) 브랜드: 교환처/사용처 라벨 → [브랜드] 상품명 → 글 전체에서 아는 브랜드 찾기
+  const lb = labelVal(LBL_BRAND);
+  const bracket = lines.map(l => l.match(/^\s*[\[【]\s*([^\]】]{1,16})\s*[\]】]\s*(.{2,})$/)).find(Boolean);
+  if (lb) res.brand = (findBrand(lb) || [lb])[0];
+  else if (bracket) res.brand = (findBrand(bracket[1]) || [cleanVal(bracket[1])])[0];
+  else for (const [name, rx] of BRANDS) if (rx.test(text) || rx.test(flat)) { res.brand = name; break; }
+
   // 카카오톡 선물하기 교환권이나 '연장' 안내가 있으면 연장 가능으로 표시
   if (/연장/.test(flat) || /카카오톡선물|kakaotalk|선물하기/i.test(flat)) res.extendable = true;
   // 금액권: '금액권/상품권/잔액' 글자가 있으면 가장 큰 'OO,000원' 또는 'O만원'을 처음 금액으로
@@ -644,14 +773,38 @@ function parseGifticon(raw) {
     .filter(c => c.length >= 10 && c.length <= 20 && !/^01[016789]\d{7,8}$/.test(c)); // 휴대폰 번호 제외
   if (codes.length) res.code = codes.sort((a, b) => b.length - a.length)[0];
 
-  // 상품명: 안내 문구가 아닌 한글 줄 중 브랜드가 들어간 줄 → 없으면 첫 줄
-  const skip = /유효|기간|만료|교환|사용처|주문|바코드|번호|선물|보낸|받는|발신|수신|일시|구매|결제|안내|유의|주의|매장|문의|고객|약관|환불|취소|연장|http|www|카카오|kakao|기프티|\d{4}[.\-/]/i;
-  const cands = lines.filter(l => /[가-힣]{2,}/.test(l) && l.length <= 40 && !skip.test(l) && (l.match(/[가-힣A-Za-z]/g) || []).length / l.length > 0.4);
-  const brandRx = res.brand && BRANDS.find(b => b[0] === res.brand)[1];
-  const withBrand = brandRx && cands.find(l => brandRx.test(l) && l.replace(/\s/g, '').length > res.brand.length + 2);
-  const other = cands.find(l => !(brandRx && brandRx.test(l) && l.replace(/\s/g, '').length <= res.brand.length + 2));
-  const name = withBrand || other;
-  if (name) res.name = name.replace(/[|_[\]{}<>]/g, '').trim();
+  // 2) 상품명: 상품명 라벨 → [브랜드] 뒤 글 → 가장 큰 글씨 줄(두 줄이면 이어 붙임) → 첫 후보 줄
+  const brandRx = res.brand && (findBrand(res.brand) || [])[1];
+  const onlyBrand = l => {
+    const c = l.replace(/\s/g, '');
+    return (brandRx && brandRx.test(l) && c.length <= res.brand.length + 2) || (res.brand && c === res.brand.replace(/\s/g, ''));
+  };
+  const good = l => /[가-힣]{2,}|[A-Za-z]{3,}/.test(l) && l.length >= 2 && l.length <= 40 && !NOISE.test(l) && !LBL_ANY.test(l)
+    && (l.match(/[가-힣A-Za-z]/g) || []).length / l.replace(/\s/g, '').length > 0.5 && !onlyBrand(l);
+  const stripBrand = n => {
+    let t = n.replace(/^\s*[\[【][^\]】]{1,16}[\]】]\s*/, '');
+    if (brandRx) {
+      const w = t.trim().split(/\s+/);
+      if (w.length > 1 && (brandRx.test(w[0]) || w[0] === res.brand)) t = w.slice(1).join(' ');
+    }
+    return t.replace(/[|_{}<>]/g, '').replace(/\s+/g, ' ').trim() || n.trim();
+  };
+
+  let name = labelVal(LBL_NAME);
+  if (!name && bracket) name = bracket[2];
+  if (!name && ocrLines && ocrLines.length) {
+    const L = ocrLines.map(l => ({ t: fix((l.text || '').normalize('NFKC')), h: l.bbox.y1 - l.bbox.y0, y0: l.bbox.y0, y1: l.bbox.y1, c: l.confidence }))
+      .filter(l => l.c >= 55 && good(l.t));
+    if (L.length) {
+      // 글자 크기: 줄 높이로 비교 (가장 큰 글씨 = 상품명인 경우가 대부분)
+      const top = L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a));
+      const i = L.indexOf(top), nx = L[i + 1];
+      name = top.t;
+      if (nx && nx.y0 - top.y1 < top.h * 0.8 && Math.abs(nx.h - top.h) < top.h * 0.2 && (name + nx.t).length <= 40) name += ' ' + nx.t;
+    }
+  }
+  if (!name) name = lines.find(good) || '';
+  if (name) res.name = stripBrand(name);
   return res;
 }
 

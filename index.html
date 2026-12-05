@@ -77,6 +77,25 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
+/* 바로 쓰기 화면 */
+.useview{position:fixed;inset:0;z-index:210;background:#fff;color:#1A4862;display:flex;flex-direction:column}
+.uv-top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 6px}
+.uv-cnt{font-weight:700;color:#56636B;font-size:.9rem}
+.uv-x{border:0;background:#1A4862;color:#D7DFA3;border-radius:999px;padding:8px 14px;font-weight:700}
+.uv-pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.uv-pages::-webkit-scrollbar{display:none}
+.uv-page{flex:0 0 100%;scroll-snap-align:center;overflow-y:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+.uv-head{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.uv-head b{font-size:1.15rem;line-height:1.3}
+.uv-dd{flex:none;font-weight:800;font-size:.85rem;padding:3px 10px;border-radius:999px;background:#1A4862;color:#fff}
+.uv-dd.soon{background:#C2590A}.uv-dd.urgent{background:#D63B3B}.uv-dd.off{background:#A3A89A}
+.uv-amt{margin:0 0 8px;font-size:1rem}.uv-amt b{font-size:1.3rem}
+.useview img{width:100%;max-width:560px;border-radius:12px;box-shadow:0 2px 12px #0002}
+.uv-noimg{width:100%;max-width:560px;aspect-ratio:1;display:grid;place-items:center;font-size:5rem;background:#E9EEC9;border-radius:16px}
+.uv-noimg small{font-size:.9rem;color:#56636B;margin-top:-40%}
+.uv-code{font-size:1.5rem;font-weight:800;letter-spacing:.06em;margin:12px 0 0;font-variant-numeric:tabular-nums;text-align:center}
+.uv-tip{color:#56636B;font-size:.85rem;margin:8px 0 12px}
+.uv-btns{display:flex;gap:8px;width:100%;max-width:560px}.uv-btns .btn{flex:1}
 /* 캘린더 — 핀터레스트 다이어리 느낌 */
 :root{--paper:#FFFEF8;--grid:#E4E8C8;--blush:#F2D4CF;--pen:"Ownglyph BERRY RW",cursive}
 @media (prefers-color-scheme: dark){:root{--paper:#142A36;--grid:#2A4756;--blush:#6B4A50}}
