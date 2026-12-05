@@ -78,7 +78,14 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
 header h1 .logo{width:36px;height:36px;object-fit:contain;vertical-align:-8px;margin-right:6px}
-/* 가족 탭 */
+/* 공유폴더 탭 */
+.fdlist{display:grid;gap:10px;margin-bottom:12px}
+.fdcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.fdcard .ic{width:46px;height:46px;border-radius:12px;background:var(--lime);display:grid;place-items:center;font-size:1.5rem;flex:none}
+.fdcard .x{flex:1;min-width:0}.fdcard .x b{display:block;font-size:1.02rem}.fdcard .x small{color:var(--sub)}
+.fdcard .n{font-weight:800;color:var(--text);font-size:1.1rem}
+.fdback{border:0;background:none;color:var(--text);font-weight:700;padding:4px 0 8px;font-size:.95rem}
+.picklist label.on{background:var(--soft)}
 .famhero{background:var(--teal);color:var(--lime);border-radius:18px;padding:16px 16px 14px;margin:4px 0 12px}
 .famhero-t{font-size:1.25rem;font-weight:800}
 .famhero p{margin:4px 0 0;color:#E9EEC9;font-size:.88rem}
@@ -269,38 +276,41 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     </div>
   </section>
 
-  <!-- 가족 -->
+  <!-- 공유폴더 -->
   <section id="tab-fam" hidden>
-    <div class="famhero">
-      <div class="famhero-t">👪 가족 보관함</div>
-      <p id="famHeroSub">가족·친구와 기프티콘을 같이 보고 써요</p>
-    </div>
-    <div class="card" id="famCard">
-            <div id="famOff">
-        <p>가족·친구와 기프티콘을 같이 보고 써요. 누가 쓰면 모두의 보관함에서 사용 완료로 바뀌어요.</p>
-        <label class="l">내 이름 (보관함에서 보일 이름)</label>
+    <div id="fdHome">
+      <div class="famhero">
+        <div class="famhero-t">📁 공유폴더</div>
+        <p>폴더마다 함께 볼 사람을 초대해요. 가족 폴더, 친구 폴더처럼 나눠 쓸 수 있어요</p>
+      </div>
+      <div class="fdlist" id="fdList"></div>
+      <div class="card">
+        <label class="l" style="margin-top:0">내 이름 (폴더에서 보일 이름)</label>
         <input class="f" id="famNick" maxlength="20" placeholder="예) 엄마, 수은">
-        <label class="l">새로 만들기</label>
-        <div class="row2"><input class="f" id="famName" maxlength="40" placeholder="보관함 이름 예) 우리 가족"><button class="btn pri" id="famCreate">만들기</button></div>
+        <label class="l">＋ 새 공유폴더 만들기</label>
+        <div class="row2"><input class="f" id="famName" maxlength="40" placeholder="폴더 이름 예) 우리 가족, 대학 친구"><button class="btn pri" id="famCreate">만들기</button></div>
         <label class="l">초대 코드로 참여하기</label>
         <div class="row2"><input class="f" id="famCode" maxlength="16" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off"><button class="btn" id="famJoin">참여</button></div>
-        <p class="hint" style="margin-top:10px">· 같이 보기로 표시한 기프티콘만 사진과 함께 서버(Supabase, 서울)에 저장되고, 나머지는 지금처럼 이 휴대폰 안에만 있어요.<br>· 초대 코드를 아는 사람은 누구나 들어올 수 있으니 가족·친구에게만 보내주세요.</p>
+        <p class="hint" style="margin-top:10px">· 공유폴더에 넣은 기프티콘만 사진과 함께 서버(Supabase, 서울)에 저장되고, 나머지는 지금처럼 이 휴대폰 안에만 있어요.<br>· 초대 코드를 아는 사람은 누구나 그 폴더에 들어올 수 있으니 함께 쓸 사람에게만 보내주세요.</p>
       </div>
-      <div id="famOn" hidden>
-        <p hidden><b id="famTitle"></b> · <span id="famCount"></span></p>
+    </div>
+    <div id="fdView" hidden>
+      <button class="fdback" id="fdBack">‹ 공유폴더 목록</button>
+      <div class="famhero">
+        <div class="famhero-t" id="fdTitle"></div>
+        <p id="fdSub"></p>
+      </div>
+      <div class="card">
         <p class="famcode">초대 코드 <b id="famCodeShow"></b></p>
         <p id="famMembers" class="fammem"></p>
         <div class="btns" style="margin-top:8px">
           <button class="btn pri" id="famInvite">초대하기</button>
           <button class="btn" id="famSync">지금 맞추기</button>
-          <button class="btn" id="famPick">하나씩 골라 넣기</button>
-          <button class="btn" id="famShareAll">지금 있는 기프티콘 모두 넣기</button>
+          <button class="btn" id="famPick">기프티콘 골라 넣기</button>
         </div>
-        <div class="btns" style="margin-top:8px"><button class="btn ghost" id="famLeave">보관함에서 나가기</button></div>
-        <p class="hint" style="margin-top:10px">· 앱을 열 때마다 가족 보관함과 맞춰요.<br>· 나가도 받아온 기프티콘은 내 휴대폰에 남아요. 마지막 사람이 나가면 서버의 보관함과 사진이 모두 지워져요.</p>
+        <div class="btns" style="margin-top:8px"><button class="btn ghost" id="famLeave">이 폴더에서 나가기</button></div>
+        <p class="hint" style="margin-top:10px">· 나가면 내가 넣은 기프티콘은 내 보관함에 남고, 다른 사람이 넣은 건 내 휴대폰에서 빠져요.<br>· 마지막 사람이 나가면 서버의 폴더와 사진이 모두 지워져요.</p>
       </div>
-    </div>
-    <div id="famListWrap" hidden>
       <div class="seg" id="famSeg">
         <button data-ff="active" class="on">사용 가능</button>
         <button data-ff="used">사용 완료</button>
@@ -357,7 +367,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 <nav class="tabs"><div class="wrap">
   <button data-tab="list" class="on"><i>🎁</i>보관함</button>
   <button data-tab="cal"><i>📅</i>캘린더</button>
-  <button data-tab="fam"><i>👪</i>가족</button>
+  <button data-tab="fam"><i>📁</i>공유폴더</button>
   <button data-tab="set"><i>⚙️</i>설정</button>
 </div></nav>
 
@@ -386,7 +396,9 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <button type="button" data-add="365">+1년</button>
       </div>
       <label class="ext-chk"><input type="checkbox" id="fExt"> <span><b>유효기간 연장이 되는 기프티콘이에요</b><br><small>카카오톡 선물하기 등 · 만료가 다가오면 연장하라고 알려드려요</small></span></label>
-      <label class="ext-chk" id="fShareRow" hidden><input type="checkbox" id="fShare"> <span><b>👪 <span id="fShareName">가족</span> 보관함에 같이 넣기</b><br><small>가족·친구도 보고 쓸 수 있어요 · 누가 쓰면 모두에게 사용 완료로 바뀌어요</small></span></label>
+      <div id="fFolderRow" hidden><label class="l">📁 공유폴더</label>
+        <select class="f" id="fFolder"></select>
+        <p class="hint" style="margin-top:4px">폴더에 넣으면 그 폴더 사람들도 보고 쓸 수 있어요 · 누가 쓰면 모두에게 사용 완료로 바뀌어요</p></div>
       <label class="ext-chk"><input type="checkbox" id="fAmt"> <span><b>금액권이에요</b><br><small>나눠서 쓸 수 있어요 · 남은 금액을 관리해요</small></span></label>
       <div id="amtBox" hidden>
         <label class="l">금액 <small>(처음 금액)</small></label>
@@ -427,11 +439,19 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
 <!-- 금액권 일부 사용 -->
 <dialog id="pickSheet" class="sheet">
-  <h3>👪 가족 보관함에 넣을 기프티콘</h3>
-  <p class="hint" style="margin-top:-6px">넣을 것을 골라주세요 · 이미 넣은 건 체크를 빼면 가족 보관함에서 빠져요</p>
+  <h3>📁 <span id="pickName"></span> 폴더에 넣을 기프티콘</h3>
+  <p class="hint" style="margin-top:-6px">넣을 것을 골라주세요 · 체크를 빼면 이 폴더에서 빠져요 · 다른 폴더에 있는 건 이 폴더로 옮겨져요</p>
+  <div class="quick"><button type="button" id="pickAll">사용 가능한 것 모두 선택</button></div>
   <div class="picklist" id="pickList"></div>
   <button class="btn pri wide" id="pickSave">저장</button>
   <button class="btn ghost wide" id="pickCancel">닫기</button>
+</dialog>
+
+<dialog id="folderSheet" class="sheet">
+  <h3>📁 어느 공유폴더에 넣을까요?</h3>
+  <div class="picklist" id="folderChoices"></div>
+  <button class="btn pri wide" id="folderSave">저장</button>
+  <button class="btn ghost wide" id="folderCancel">닫기</button>
 </dialog>
 
 <dialog id="spendSheet" class="sheet">

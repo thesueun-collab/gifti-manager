@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const state = { items: [], filter: 'active', cat: 'all', q: '', tab: 'list', month: new Date(), selDay: null, settings: null, family: null };
+const state = { items: [], filter: 'active', cat: 'all', q: '', tab: 'list', month: new Date(), selDay: null, settings: null, folders: [], folder: null };
 const urls = new Map();
 
 /* ───────── 공통 ───────── */
@@ -124,14 +124,16 @@ const catEmoji = it => CAT[catOf(it)].emoji;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // 저장하면서 가족 공유 기프티콘이면 서버에도 보냄
-async function saveItem(it) { await GB.putItem(it); if (it.shared) FAM.push(it); }
-async function removeItem(it) { await GB.delItem(it.id); if (it.shared) FAM.pushDelete(it.id); }
+async function saveItem(it) { await GB.putItem(it); if (it.folder) FAM.push(it); }
+async function removeItem(it) { await GB.delItem(it.id); if (it.folder) FAM.pushDelete(it.folder, it.id); }
+const folderOf = code => state.folders.find(f => f.code === code);
+const folderName = code => (folderOf(code) || {}).name || '공유폴더';
 let syncing = false;
 async function syncNow(quiet = true) {
   if (syncing) return; syncing = true;
   try {
     const changed = await FAM.sync();
-    state.family = await FAM.get();
+    state.folders = await FAM.list();
     if (changed) { state.items = await GB.allItems(); render(); if (state.tab === 'cal') renderCal(); }
     if (!quiet) toast(changed ? '가족 보관함과 맞췄어요' : '이미 최신이에요');
     if (state.tab === 'fam') renderFamily();
@@ -141,7 +143,7 @@ async function syncNow(quiet = true) {
 
 async function reload() {
   state.items = await GB.allItems();
-  state.family = await FAM.get();
+  state.folders = await FAM.list();
   render();
   swReg().then(reg => GB.checkAndNotify(reg)).catch(() => {}); // 화면 갱신은 알림 확인을 기다리지 않음
   syncNow();
@@ -152,7 +154,7 @@ function cardHTML(it) {
     const dd = ddInfo(it);
     const u = imgURL(it);
     return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
-      <span class="dd ${dd.cls}">${dd.txt}</span>${it.shared ? `<span class="fam">👪${it.sharedBy ? ' ' + esc(it.sharedBy) : ''}</span>` : ''}
+      <span class="dd ${dd.cls}">${dd.txt}</span>${it.folder ? `<span class="fam">📁 ${esc(folderName(it.folder))}${it.sharedBy ? ' · ' + esc(it.sharedBy) : ''}</span>` : ''}
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
       <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
@@ -239,7 +241,7 @@ function showTab(t) {
   $('#tab-cal').hidden = t !== 'cal';
   $('#tab-set').hidden = t !== 'set';
   $('#tab-fam').hidden = t !== 'fam';
-  $('#fab').hidden = !(t === 'list' || (t === 'fam' && state.family));
+  $('#fab').hidden = !(t === 'list' || (t === 'fam' && state.folder));
   if (t === 'cal') renderCal();
   if (t === 'set') renderSettings();
   if (t === 'fam') { renderFamily(); syncNow(); }
@@ -451,8 +453,8 @@ function openDetail(id) {
     </div>` : ''}
     ${it.code ? `<div class="code"><span>${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</span><button id="copyCode">복사</button></div>` : ''}
     ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
-    ${it.shared ? `<p class="hint">👪 ${esc((state.family && state.family.name) || '가족')} 보관함에 있어요${it.sharedBy ? ` · 마지막으로 ${esc(it.sharedBy)}님이 바꿨어요` : ''}</p>` : ''}
-    ${state.family ? (it.shared ? '<button class="btn wide famtoggle" id="detUnshare">👪 가족 보관함에서 빼기</button>' : `<button class="btn pri wide famtoggle" id="detShare">👪 ${esc(state.family.name)} 보관함에 넣기</button>`) : ''}
+    ${it.folder ? `<p class="hint">📁 ${esc(folderName(it.folder))} 폴더에 있어요${it.sharedBy ? ` · 마지막으로 ${esc(it.sharedBy)}님이 바꿨어요` : ''}</p>` : ''}
+    ${state.folders.length ? `<button class="btn ${it.folder ? '' : 'pri '}wide famtoggle" id="detFolder">📁 ${it.folder ? '공유폴더 바꾸기 · 빼기' : '공유폴더에 넣기'}</button>` : ''}
     <button class="btn danger wide" id="detDel">삭제</button>`;
   $('#detUse').textContent = it.used ? '사용 안 함으로 되돌리기' : '✅ 사용 완료';
   $('#detCal').hidden = !it.expiry;
@@ -466,19 +468,11 @@ $('#detBody').addEventListener('click', async e => {
   if (e.target.id === 'copyCode') {
     try { await navigator.clipboard.writeText(it.code); toast('쿠폰 번호를 복사했어요'); } catch { toast('복사하지 못했어요'); }
   }
-  if (e.target.id === 'detShare') {
-    await setShared(it, true);
-    toast(`${state.family.name} 보관함에 넣었어요 👪`); openDetail(it.id);
-  }
-  if (e.target.id === 'detUnshare') {
-    if (!confirm('가족 보관함에서 뺄까요?\n내 보관함에는 남고, 가족 보관함에서만 지워져요.')) return;
-    await setShared(it, false);
-    toast('가족 보관함에서 뺐어요'); openDetail(it.id);
-  }
+  if (e.target.id === 'detFolder') openFolderSheet(it);
   if (e.target.id === 'detExtend') openExtend(it);
   if (e.target.id === 'detSpend') openSpend(it);
   if (e.target.id === 'detDel') {
-    if (!confirm(it.shared ? `'${GB.label(it)}' 기프티콘을 삭제할까요?\n가족 보관함에서도 지워져요.` : `'${GB.label(it)}' 기프티콘을 삭제할까요?`)) return;
+    if (!confirm(it.folder ? `'${GB.label(it)}' 기프티콘을 삭제할까요?\n${folderName(it.folder)} 폴더에서도 지워져요.` : `'${GB.label(it)}' 기프티콘을 삭제할까요?`)) return;
     await removeItem(it);
     $('#detDlg').close(); toast('삭제했어요'); reload();
   }
@@ -608,8 +602,9 @@ function openEdit(item, file) {
   $('#fFace').value = editing.face || '';
   $('#fBal').value = editing.isAmount && editing.balance !== editing.face ? editing.balance : '';
   $('#amtBox').hidden = !editing.isAmount;
-  $('#fShareRow').hidden = !state.family;
-  if (state.family) { $('#fShareName').textContent = state.family.name; $('#fShare').checked = isNew ? true : !!editing.shared; }
+  $('#fFolderRow').hidden = !state.folders.length;
+  $('#fFolder').innerHTML = '<option value="">넣지 않기 (나만 보기)</option>' + state.folders.map(f => `<option value="${f.code}">📁 ${esc(f.name)}</option>`).join('');
+  $('#fFolder').value = isNew ? (state.tab === 'fam' && state.folder ? state.folder : '') : (editing.folder || '');
   catTouched = !!CAT[editing.category];
   setCatRadio(catTouched ? editing.category : guessCat(editing.brand, editing.name));
   $('#editSkip').hidden = !queue.length;
@@ -645,9 +640,13 @@ $('#editForm').addEventListener('submit', async e => {
     extendable: $('#fExt').checked,
     isAmount: $('#fAmt').checked,
   });
-  const wasShared = !!editing.shared;
-  if (state.family) editing.shared = $('#fShare').checked;
-  if (wasShared && !editing.shared) { FAM.pushDelete(editing.id); delete editing.sharedBy; delete editing.imgSynced; delete editing.sharedAt; }
+  const oldFolder = editing.folder || '';
+  const newFolder = state.folders.length ? $('#fFolder').value : oldFolder;
+  if (newFolder !== oldFolder) {
+    if (oldFolder) FAM.pushDelete(oldFolder, editing.id);
+    delete editing.sharedBy; delete editing.imgSynced; delete editing.sharedAt;
+    if (newFolder) editing.folder = newFolder; else delete editing.folder;
+  }
   if (editing.isAmount) {
     const face = toNum($('#fFace').value);
     if (!face) { $('#fFace').focus(); return toast('금액권의 금액을 넣어주세요'); }
@@ -857,21 +856,52 @@ function parseGifticon(raw, ocrLines) {
 }
 
 /* ───────── 설정 ───────── */
-/* ───────── 가족 공유 보관함 ───────── */
+/* ───────── 공유폴더 ───────── */
 let famFilter = 'active';
-function renderFamList() {
-  const f = state.family;
-  $('#famListWrap').hidden = !f;
-  if (!f) return;
-  const mine = state.items.filter(i => i.shared);
-  const list = mine.filter(i => famFilter === 'used' ? status(i) !== 'active' : famFilter === 'mine' ? !i.sharedBy && status(i) === 'active' : status(i) === 'active')
+const inFolder = code => state.items.filter(i => i.folder === code);
+// 공유폴더 탭: 폴더 목록(state.folder 없음) 또는 폴더 하나 보기
+async function renderFamily() {
+  state.folders = await FAM.list();
+  if (state.folder && !folderOf(state.folder)) state.folder = null;
+  $('#fdHome').hidden = !!state.folder; $('#fdView').hidden = !state.folder;
+  if (state.tab === 'fam') $('#fab').hidden = !state.folder;
+  if (!state.folder) {
+    if (!$('#famNick').value) $('#famNick').value = (await GB.getMeta('nick')) || '';
+    $('#fdList').innerHTML = state.folders.length ? state.folders.map(f => {
+      const its = inFolder(f.code), act = its.filter(i => status(i) === 'active');
+      const soon = act.filter(i => GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7).length;
+      return `<button class="fdcard" data-code="${f.code}"><span class="ic">📁</span>
+        <span class="x"><b>${esc(f.name)}</b><small>${(f.members || []).map(m => esc(m.nick)).join(', ')} · ${(f.members || []).length}명${soon ? ` · <b style="display:inline;color:var(--red)">곧 만료 ${soon}</b>` : ''}</small></span>
+        <span class="n">${act.length}</span></button>`;
+    }).join('') : '<div class="empty" style="padding:20px 12px"><div class="big">📁</div><p><b>아직 공유폴더가 없어요</b><br>아래에서 폴더를 만들고 함께 쓸 사람을 초대해 보세요.</p></div>';
+    return;
+  }
+  const f = folderOf(state.folder), me = await FAM.me();
+  $('#fdTitle').textContent = `📁 ${f.name}`;
+  $('#fdSub').textContent = `${(f.members || []).length}명이 같이 써요 · 사용 가능 ${inFolder(f.code).filter(i => status(i) === 'active').length}개`;
+  $('#famCodeShow').textContent = FAM.fmtCode(f.code);
+  $('#famMembers').innerHTML = (f.members || []).map(m => `<span>${esc(m.nick)}${m.id === me ? ' (나)' : ''}</span>`).join('');
+  renderFamList();
+}
+async function renderFamList() {
+  if (!state.folder) return;
+  const me = await FAM.me();
+  const list = inFolder(state.folder).filter(i => famFilter === 'used' ? status(i) !== 'active'
+    : famFilter === 'mine' ? (!i.owner || i.owner === me) && status(i) === 'active' : status(i) === 'active')
     .sort((a, b) => (famFilter === 'used' ? (b.expiry || '').localeCompare(a.expiry || '') : (a.expiry || '9999').localeCompare(b.expiry || '9999')));
   $('#famGrid').innerHTML = list.map(cardHTML).join('');
   $('#famEmpty').hidden = list.length > 0;
   $('#famEmpty').innerHTML = famFilter === 'active'
-    ? '<div class="big">👪</div><p><b>아직 같이 보는 기프티콘이 없어요</b><br>보관함에서 기프티콘을 누르고 <b>가족 보관함에 넣기</b>를 누르거나<br>아래 <b>하나씩 골라 넣기</b>로 넣어보세요.</p>'
+    ? '<div class="big">📁</div><p><b>아직 이 폴더에 기프티콘이 없어요</b><br><b>기프티콘 골라 넣기</b>를 누르거나<br>보관함에서 기프티콘을 누르고 <b>공유폴더에 넣기</b>를 눌러보세요.</p>'
     : '<p>해당하는 기프티콘이 없어요.</p>';
 }
+function openFolder(code) {
+  state.folder = code; famFilter = 'active';
+  document.querySelectorAll('#famSeg button').forEach(x => x.classList.toggle('on', x.dataset.ff === 'active'));
+  renderFamily(); window.scrollTo(0, 0);
+}
+$('#fdList').addEventListener('click', e => { const b = e.target.closest('.fdcard'); if (b) openFolder(b.dataset.code); });
+$('#fdBack').onclick = () => { state.folder = null; renderFamily(); };
 $('#famSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-ff]'); if (!b) return;
   famFilter = b.dataset.ff;
@@ -880,37 +910,25 @@ $('#famSeg').addEventListener('click', e => {
 });
 $('#famGrid').addEventListener('click', e => { const b = e.target.closest('.gc'); if (b) openDetail(b.dataset.id); });
 
-async function renderFamily() {
-  const f = state.family = await FAM.get();
-  $('.famhero-t').textContent = f ? `👪 ${f.name}` : '👪 가족 보관함';
-  $('#famHeroSub').textContent = f ? `${(f.members || []).length}명이 같이 써요 · 같이 보는 기프티콘 ${state.items.filter(i => i.shared && status(i) === 'active').length}개` : '가족·친구와 기프티콘을 같이 보고 써요';
-  if (state.tab === 'fam') { $('#fab').hidden = !f; renderFamList(); }
-  $('#famOff').hidden = !!f; $('#famOn').hidden = !f;
-  if (!f) { if (!$('#famNick').value) $('#famNick').value = (await GB.getMeta('nick')) || ''; return; }
-  const me = await FAM.me();
-  $('#famTitle').textContent = f.name;
-  $('#famCount').textContent = `같이 보는 기프티콘 ${state.items.filter(i => i.shared && status(i) === 'active').length}개`;
-  $('#famCodeShow').textContent = FAM.fmtCode(f.code);
-  $('#famMembers').innerHTML = (f.members || []).map(m => `<span>${esc(m.nick)}${m.id === me ? ' (나)' : ''}</span>`).join('');
-  $('#famShareAll').hidden = !state.items.some(i => !i.shared && status(i) === 'active');
-}
 function famErr(e) {
   toast(e.code === 'invalid_code' ? '초대 코드가 맞지 않아요. 다시 확인해 주세요' : '연결이 안 돼요. 인터넷을 확인하고 다시 해주세요', 3000);
 }
 async function famNick() {
   const nick = $('#famNick').value.trim();
-  if (!nick) { $('#famNick').focus(); toast('보관함에서 보일 내 이름을 넣어주세요'); return ''; }
+  if (!nick) { $('#famNick').focus(); toast('폴더에서 보일 내 이름을 넣어주세요'); return ''; }
   await GB.setMeta('nick', nick);
   return nick;
 }
 $('#famCreate').onclick = async () => {
   const nick = await famNick(); if (!nick) return;
-  const name = $('#famName').value.trim() || '우리 가족';
+  const name = $('#famName').value.trim();
+  if (!name) { $('#famName').focus(); return toast('폴더 이름을 넣어주세요 (예: 우리 가족)'); }
   try {
-    await FAM.create(name, nick);
-    await renderFamily();
-    toast(`'${name}' 보관함을 만들었어요. 초대하기로 가족을 불러보세요`, 3500);
-    if (state.items.some(i => status(i) === 'active') && confirm('지금 있는 기프티콘도 가족 보관함에 넣을까요?')) await shareAll();
+    const f = await FAM.create(name, nick);
+    $('#famName').value = '';
+    state.folders = await FAM.list();
+    openFolder(f.code);
+    toast(`'${name}' 폴더를 만들었어요. 초대하기로 함께 쓸 사람을 불러보세요`, 3500);
   } catch (e) { famErr(e); }
 };
 $('#famJoin').onclick = async () => {
@@ -919,68 +937,96 @@ $('#famJoin').onclick = async () => {
   if (code.length !== 12) { $('#famCode').focus(); return toast('초대 코드 12자리를 넣어주세요'); }
   try {
     const f = await FAM.join(code, nick);
-    toast(`'${f.name}' 보관함에 들어왔어요 👪`);
+    $('#famCode').value = '';
+    toast(`'${f.name}' 폴더에 들어왔어요 📁`);
     await syncNow();
-    await renderFamily();
+    state.folders = await FAM.list();
+    openFolder(f.code);
   } catch (e) { famErr(e); }
 };
-// 한 개를 가족 보관함에 넣거나 빼기
-async function setShared(it, on) {
-  if (on) { it.shared = true; delete it.imgSynced; await saveItem(it); }
-  else {
-    it.shared = false; delete it.sharedBy; delete it.imgSynced; delete it.sharedAt;
-    await GB.putItem(it); FAM.pushDelete(it.id);
-  }
+
+// 기프티콘 하나를 폴더에 넣기·옮기기·빼기 (code 없음 = 빼기)
+async function setFolder(it, code) {
+  const old = it.folder || '';
+  if (old === code) return;
+  const me = await FAM.me();
+  if (old) FAM.pushDelete(old, it.id);
+  delete it.sharedBy; delete it.imgSynced; delete it.sharedAt; delete it.shared;
+  if (code) { it.folder = code; await saveItem(it); }
+  else if (it.owner && it.owner !== me) { await GB.delItem(it.id); } // 남이 넣은 걸 빼면 내 휴대폰에서도 빠짐
+  else { delete it.folder; await GB.putItem(it); }
   state.items = await GB.allItems(); render();
 }
+let folderTarget = null;
+function openFolderSheet(it) {
+  folderTarget = it;
+  const opts = [{ code: '', name: '넣지 않기 (나만 보기)' }, ...state.folders];
+  $('#folderChoices').innerHTML = opts.map(f => `<label><input type="radio" name="fdc" value="${f.code}" ${(it.folder || '') === f.code ? 'checked' : ''}>
+    <span class="t">${f.code ? '📁' : '🔒'}</span><span class="x"><b>${esc(f.name)}</b>${f.code ? `<small>${(f.members || []).map(m => esc(m.nick)).join(', ')}</small>` : ''}</span></label>`).join('');
+  $('#folderSheet').showModal();
+}
+$('#folderCancel').onclick = () => $('#folderSheet').close();
+$('#folderSave').onclick = async () => {
+  const it = folderTarget; if (!it) return;
+  const v = (document.querySelector('#folderChoices input:checked') || {}).value || '';
+  const own = !it.owner || it.owner === (await FAM.me());
+  if (!v && it.folder && !own && !confirm('다른 사람이 넣은 기프티콘이에요. 폴더에서 빼면 내 휴대폰에서도 빠져요. 뺄까요?')) return;
+  const before = it.folder;
+  await setFolder(it, v);
+  $('#folderSheet').close();
+  toast(v ? `${folderName(v)} 폴더에 넣었어요 📁` : before ? '공유폴더에서 뺐어요' : '바뀐 게 없어요');
+  if (state.items.some(i => i.id === it.id)) openDetail(it.id); else $('#detDlg').close();
+};
+
 function openPick() {
-  const its = state.items.filter(i => status(i) === 'active' || i.shared)
+  const code = state.folder; if (!code) return;
+  $('#pickName').textContent = folderName(code);
+  const its = state.items.filter(i => i.folder === code || (status(i) === 'active' && (!i.folder || folderOf(i.folder))))
     .sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999'));
   $('#pickList').innerHTML = its.length ? its.map(it => {
     const u = imgURL(it), dd = ddInfo(it);
-    return `<label><input type="checkbox" value="${it.id}" ${it.shared ? 'checked' : ''}>
+    const other = it.folder && it.folder !== code;
+    return `<label><input type="checkbox" value="${it.id}" ${it.folder === code ? 'checked' : ''}>
       <span class="t" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</span>
-      <span class="x"><b>${esc(GB.label(it))}</b><small>${fmt(it.expiry)} · ${dd.txt}${it.shared && it.sharedBy ? ` · 👪 ${esc(it.sharedBy)}` : ''}</small></span></label>`;
+      <span class="x"><b>${esc(GB.label(it))}</b><small>${fmt(it.expiry)} · ${dd.txt}${other ? ` · 📁 ${esc(folderName(it.folder))}에 있음` : ''}${it.folder === code && it.sharedBy ? ` · ${esc(it.sharedBy)}` : ''}</small></span></label>`;
   }).join('') : '<p class="hint">넣을 기프티콘이 없어요.</p>';
   $('#pickSheet').showModal();
 }
 $('#famPick').onclick = openPick;
+$('#pickAll').onclick = () => document.querySelectorAll('#pickList input').forEach(b => {
+  const it = state.items.find(i => i.id === b.value);
+  if (it && status(it) === 'active' && (!it.folder || it.folder === state.folder)) b.checked = true;
+});
 $('#pickCancel').onclick = () => $('#pickSheet').close();
 $('#pickSave').onclick = async () => {
-  const boxes = [...document.querySelectorAll('#pickList input')];
+  const code = state.folder;
   let add = 0, del = 0;
-  for (const b of boxes) {
+  for (const b of [...document.querySelectorAll('#pickList input')]) {
     const it = state.items.find(i => i.id === b.value);
     if (!it) continue;
-    if (b.checked && !it.shared) { await setShared(it, true); add++; }
-    else if (!b.checked && it.shared) { await setShared(it, false); del++; }
+    if (b.checked && it.folder !== code) { await setFolder(it, code); add++; }
+    else if (!b.checked && it.folder === code) { await setFolder(it, ''); del++; }
   }
   $('#pickSheet').close();
   toast(add || del ? [add && `${add}개 넣었어요`, del && `${del}개 뺐어요`].filter(Boolean).join(' · ') : '바뀐 게 없어요');
   renderFamily();
 };
-
-async function shareAll() {
-  const its = state.items.filter(i => !i.shared && status(i) === 'active');
-  for (const it of its) { it.shared = true; await saveItem(it); }
-  toast(`${its.length}개를 가족 보관함에 넣었어요`);
-  await reload(); renderFamily();
-}
-$('#famShareAll').onclick = () => { if (confirm('사용 가능한 기프티콘을 모두 가족 보관함에 넣을까요?')) shareAll(); };
 $('#famSync').onclick = () => syncNow(false);
 $('#famInvite').onclick = async () => {
-  const f = state.family; if (!f) return;
+  const f = folderOf(state.folder); if (!f) return;
   const url = `${location.origin}${location.pathname}?join=${f.code}`;
-  const text = `기프티콘 보관함 '${f.name}'에 초대해요 🎁\n초대 코드: ${FAM.fmtCode(f.code)}`;
+  const text = `기프티콘 공유폴더 '${f.name}'에 초대해요 🎁\n초대 코드: ${FAM.fmtCode(f.code)}`;
   try {
-    if (navigator.share) await navigator.share({ title: '가족 기프티콘 보관함 초대', text, url });
+    if (navigator.share) await navigator.share({ title: '기프티콘 공유폴더 초대', text, url });
     else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('초대 글을 복사했어요. 카톡에 붙여넣어 보내세요'); }
   } catch (e) { /* 보내기 취소 */ }
 };
 $('#famLeave').onclick = async () => {
-  if (!confirm('가족 보관함에서 나갈까요?\n받아온 기프티콘은 내 휴대폰에 남아요.')) return;
-  await FAM.leave();
-  toast('보관함에서 나왔어요');
+  const f = folderOf(state.folder); if (!f) return;
+  if (!confirm(`'${f.name}' 폴더에서 나갈까요?\n내가 넣은 기프티콘은 내 보관함에 남아요.`)) return;
+  await FAM.leave(f.code);
+  state.folder = null;
+  toast('폴더에서 나왔어요');
   await reload(); renderFamily();
 };
 
@@ -1089,8 +1135,8 @@ async function takeShared() {
   const qs = new URLSearchParams(location.search);
   if (qs.get('shared')) await takeShared();
   if (qs.get('id')) { openDetail(qs.get('id')); history.replaceState(null, '', location.pathname); }
-  if (qs.get('join')) { showTab('fam'); $('#famCode').value = FAM.fmtCode(qs.get('join')); history.replaceState(null, '', location.pathname); if (!state.family) { $('#famNick').focus(); toast('초대받았어요! 내 이름을 넣고 참여를 눌러주세요', 3500); } }
+  if (qs.get('join')) { const c = FAM.norm(qs.get('join')); history.replaceState(null, '', location.pathname); state.folder = null; showTab('fam'); if (folderOf(c)) openFolder(c); else { $('#famCode').value = FAM.fmtCode(c); $('#famNick').focus(); toast('공유폴더에 초대받았어요! 내 이름을 넣고 참여를 눌러주세요', 3500); } }
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open) { reload().then(() => openDetail(e.data.open)); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
-  setInterval(() => { if (!document.hidden && state.family) syncNow(); }, 60000);
+  setInterval(() => { if (!document.hidden && state.folders.length) syncNow(); }, 60000);
 })();
