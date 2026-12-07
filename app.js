@@ -1267,6 +1267,16 @@ $('#installBtn').onclick = async () => { if (!installEvt) return; installEvt.pro
 
 /* ───────── 시작 ───────── */
 let regP = null;
+// 새 버전이 깔리면(서비스워커가 바뀌면) 바로 새로 불러와서 고친 내용이 앱을 한 번만 다시 열어도 적용되게
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  let pending = false;
+  const go = () => { if (!document.querySelector('dialog[open]') && !document.querySelector('.useview')) location.reload(); else pending = true; };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) go(); });
+  document.addEventListener('visibilitychange', () => { if (pending && document.hidden) location.reload(); });
+}
+// 설정 맨 아래에 지금 쓰는 버전 표시 (휴대폰이 새 버전인지 확인용)
+if ('caches' in window) caches.keys().then(k => { const v = k.find(n => /^gifticon-v\d+$/.test(n)); if (v) $('#appVer').textContent = `버전 ${v.replace('gifticon-', '')}`; }).catch(() => {});
 function swReg() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
   return regP ||= navigator.serviceWorker.register('sw.js')

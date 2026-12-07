@@ -2,6 +2,7 @@
 // Supabase에서 Confirm email이 꺼져 있어야 함(메일이 나가지 않음)
 // 쓰는 법: node docs/tools/account-live.js
 const { chromium } = require('playwright');
+const fs = require('fs');
 const EMAIL = `gm-e2e-${Date.now()}@example.com`, PW = 'gmTest!2468', URL = 'https://gifti-manager.vercel.app/';
 let fails = 0; const ok = (n, c, x = '') => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', n, x); };
 async function open(b, name) {
@@ -16,7 +17,7 @@ const ids = p => p.evaluate(async () => (await GB.allItems()).map(i => `${i.id}$
 const until = async (p, want, ms = 20000) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await ids(p); if (v === want) return v; await p.evaluate(() => syncNow()).catch(() => {}); await p.waitForTimeout(1500); } return v; };
 const login = async (p, pw) => { await p.click('#authSeg [data-mode=in]'); await p.fill('#authEmail', EMAIL); await p.fill('#authPw', pw); await p.click('#authGo'); await p.waitForTimeout(4000); };
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
   const A = await open(b, 'A');
   ok('A: login screen on first open', await A.isVisible('#authView'));
   // 로그인 없이 쓰다가 설정에서 가입 → 이 기기 기프티콘이 계정으로 올라감

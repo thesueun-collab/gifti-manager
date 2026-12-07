@@ -3,6 +3,7 @@
 // 사용 완료·삭제가 서로 반영 → 공유서랍 목록도 따라옴 → 틀린 비밀번호 → 로그아웃 → 계정 삭제까지 확인
 // 쓰는 법: 저장소 맨 위에서 python3 -m http.server 8765, 그리고 node docs/tools/account.js
 const { chromium } = require('playwright');
+const fs = require('fs');
 let tick = Date.parse('2026-12-07T00:00:00Z');
 const now = () => new Date(++tick).toISOString();
 const users = {}; // email → { id, pw }
@@ -98,7 +99,7 @@ const sync = p => p.evaluate(() => syncNow());
 const cloud = uid => Object.values(items[uid] || {}).filter(r => !r.deleted).map(r => r.id + (r.data.used ? '(used)' : '') + (r.image ? '+img' : '')).sort().join(',');
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
   // 사파리: 처음 열면 로그인 화면
   const A = await browser(b, 'A');
   ok('first open shows login screen', await A.isVisible('#authView'));

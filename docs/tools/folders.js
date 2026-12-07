@@ -3,6 +3,7 @@
 // 남이 넣은 것 빼기 → 나가기 → 예전 '가족 보관함' 데이터 옮기기까지 확인
 // 쓰는 법: 저장소 맨 위에서 python3 -m http.server 8765, 그리고 이 공유서랍에서 node folders.js
 const { chromium } = require('playwright');
+const fs = require('fs');
 const groups = {}; let tick = Date.parse('2026-12-05T00:00:00Z'); let seq = 0;
 const now = () => new Date(++tick).toISOString();
 const norm = c => String(c || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
@@ -47,7 +48,7 @@ const ids = p => p.evaluate(async () => (await GB.allItems()).map(i => `${i.id}$
 let fails = 0;
 const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(cond ? 'PASS' : 'FAIL', name, extra); };
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
   const A = await phone(b);
   await A.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 300; c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#00704A'; x.fillRect(0, 0, 300, 400);
