@@ -256,6 +256,10 @@ function renderCal() {
   const EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   $('#calTitle').textContent = EN[mo];
   $('#calSub').textContent = `${y}년 ${mo + 1}월`;
+  // 12월은 크리스마스 테마 (빨강·초록, 눈송이, 트리)
+  const xmas = mo === 11;
+  $('.board').classList.toggle('xmas', xmas);
+  $('.board .sticker').textContent = xmas ? '🎄' : '🎁';
   const first = new Date(y, mo, 1).getDay();
   const days = new Date(y, mo + 1, 0).getDate();
   const today = GB.todayStr();
@@ -272,6 +276,7 @@ function renderCal() {
     const cls = ['d', key === today && 'today', key === state.selDay && 'sel', u && 'img', top && 'has', top && dd.cls === 'off' && 'off'].filter(Boolean).join(' ');
     h += `<button class="${cls}" data-day="${key}" ${u ? `style="background-image:url('${u}')"` : ''} aria-label="${mo + 1}월 ${d}일${its.length ? `, 만료 ${its.length}개` : ''}">`
       + `<span class="n">${GB.pad(d)}</span>`
+      + (xmas && d === 25 && !top ? '<span class="em">🎅</span>' : '')
       + (top && !u ? `<span class="em">${catEmoji(top)}</span><span class="br">${esc(top.brand || top.name || '')}</span>` : '')
       + (its.length > 1 ? `<span class="more">+${its.length - 1}</span>` : '')
       + (top && (dd.cls === 'urgent' || dd.cls === 'soon') && u ? `<span class="tg ${dd.cls}">${dd.txt}</span>` : '')
@@ -280,7 +285,7 @@ function renderCal() {
   const tail = (7 - (first + days) % 7) % 7;
   for (let i = 0; i < tail; i++) h += `<div class="x p${i % 4}"></div>`;
   const cnt = state.items.filter(it => it.expiry && it.expiry.startsWith(`${y}-${GB.pad(mo + 1)}`) && ddInfo(it).cls !== 'off').length;
-  $('#calNote').textContent = cnt ? `이번 달 챙길 기프티콘 ${cnt}개 ♡` : '이번 달은 마감되는 기프티콘이 없어요 ♡';
+  $('#calNote').textContent = (cnt ? `이번 달 챙길 기프티콘 ${cnt}개 ` : '이번 달은 마감되는 기프티콘이 없어요 ') + (xmas ? '🎄' : '♡');
   $('#cal').innerHTML = h;
 
   // 선택한 날짜, 없으면 이번 달 만료 목록
