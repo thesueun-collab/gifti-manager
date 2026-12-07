@@ -101,3 +101,15 @@ node real-samples.js
 - 첫 화면: 로그인 안 했고 '로그인 없이 먼저 써볼게요'(`authSkip`)도 안 눌렀으면 로그인 화면
 - 시험: `node docs/tools/account.js` (가짜 서버, 29개 확인)
 - **Supabase 대시보드에서 해야 할 것**: Authentication → Sign In / Providers → Email의 'Confirm email' 끄기(바로 가입), URL Configuration의 Site URL을 https://gifti-manager.vercel.app 로. 비밀번호 재설정 메일을 실제 사용자에게 보내려면 SMTP(예: Resend) 연결 필요
+
+## 웹 푸시 (앱을 안 열어도 유효기간 알림) — 2026-12-08
+- 로그인 + 알림 허용이면 앱이 열릴 때마다 이 휴대폰의 구독(받는 주소)을 `push_subscribe`로 서버에 등록. 알림 시점(days)·시각(hour)·시간대(tz)도 같이 저장 → 설정을 바꾸면 다시 등록.
+- 서버: `supabase/migrations/20261208_push.sql` (표 `push_subs`·`push_log`, 함수 `push_subscribe`/`push_unsubscribe`/`push_due`/`push_config`, pg_cron 'gifti-push' 매시 정각).
+- Edge Function `push` (`supabase/functions/push/index.ts`, verify_jwt 끔, 자체 확인):
+  - pg_cron이 `x-cron-secret` 헤더로 부르면: 휴대폰 시간대로 '알림 시각'인 곳에 D-n 알림 보냄. 보낸 건 `push_log`에 남겨 한 번만.
+  - 로그인한 사람 토큰으로 부르면(설정의 '알림 시험 보내기'): 시각 무시하고 지금 보낼 알림을 보내고, 없으면 시험 알림.
+  - 404/410 받은 구독은 지움.
+- 비밀 값은 Supabase Vault에: `vapid_public`, `vapid_private`, `push_cron_secret`. 공개 키는 `account.js`의 `VAPID`에도 있음(짝이 맞아야 함). 키를 바꾸면 모든 휴대폰이 다시 구독해야 함.
+- 웹 푸시가 켜진 휴대폰(meta `pushOn`)은 앱을 열 때 따로 알림을 띄우지 않음(중복 방지). 서비스워커 `push`가 받은 알림은 meta `notified`에도 적음.
+- 로그아웃·계정 삭제 전에 `dropPush()`로 서버 등록과 휴대폰 구독을 지움.
+- 아이폰: iOS 16.4 이상, 홈 화면에 추가한 앱에서만. 로그인 안 하면 서버가 유효기간을 몰라서 예전처럼 앱을 열 때만 알림.

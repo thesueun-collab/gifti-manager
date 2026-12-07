@@ -214,5 +214,24 @@ const ACC = (() => {
   // 계정 지우기: 서버의 계정·보관함을 모두 지움
   async function deleteAccount() { await rpc('me_delete_account', {}); await forget(); }
 
-  return { load, signedIn, email, signUp, signIn, signOut, recover, setPassword, fromLink, push, pushDelete, pushMeta, sync, deleteAccount };
+  /* ── 웹 푸시: 앱을 안 열어도 서버가 유효기간 알림을 보냄 ── */
+  // 공개 키(VAPID). 짝인 비밀 키는 서버(Supabase Vault)에만 있음
+  const VAPID = 'BM0dPXbE8sW17TgcW7XgCrqJSYyiXTSrWOGhkYyaqgEF9r-LsxGCPCVmope231qTMJZ1HOfqyuADHNiLQuGtBqw';
+  const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Seoul'; } catch (e) { return 'Asia/Seoul'; } };
+  async function pushSubscribe(sub, settings) {
+    const j = sub.toJSON();
+    await rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
+      p_days: settings.days, p_hour: settings.hour == null ? 9 : settings.hour, p_tz: tz() });
+  }
+  const pushUnsubscribe = endpoint => rpc('push_unsubscribe', { p_endpoint: endpoint });
+  // 지금 내 휴대폰들로 알림 보내보기 (알림 받을 날인 기프티콘이 있으면 그 알림, 없으면 시험 알림)
+  async function pushTest() {
+    const r = await fetch(`${BASE}/functions/v1/push`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw fail(j, r.status);
+    return j;
+  }
+
+  return { load, signedIn, email, signUp, signIn, signOut, recover, setPassword, fromLink, push, pushDelete, pushMeta, sync, deleteAccount,
+    VAPID, pushSubscribe, pushUnsubscribe, pushTest };
 })();

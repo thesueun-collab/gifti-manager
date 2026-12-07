@@ -69,6 +69,7 @@ const GB = (() => {
     } catch (e) { /* 배지 미지원 */ }
 
     if (!reg || typeof Notification === 'undefined' || Notification.permission !== 'granted') return 0;
+    if (await getMeta('pushOn')) return 0; // 서버가 웹 푸시로 보내는 휴대폰은 여기서 또 띄우지 않음
 
     const notified = (await getMeta('notified')) || {};
     const ids = new Set(items.map(i => i.id));

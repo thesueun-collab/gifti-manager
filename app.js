@@ -1194,22 +1194,27 @@ function renderSettings() {
   $('#setHour').value = `${GB.pad(s.hour)}:00`;
   const p = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
   $('#notiState').textContent = {
-    granted: '✅ 알림이 켜져 있어요.',
+    granted: state.pushOn ? `✅ 알림이 켜져 있어요. 앱을 안 열어도 정한 날 ${s.hour}시에 알려드려요.`
+      : ACC.signedIn() ? '✅ 알림이 켜져 있어요. (이 브라우저에서는 앱을 열 때 알려드려요)'
+      : '✅ 알림이 켜져 있어요. 앱을 열 때 알려드려요. 로그인하면 앱을 안 열어도 알림이 와요.',
     denied: '🚫 알림이 차단돼 있어요. 휴대폰/브라우저 설정에서 이 사이트 알림을 허용해 주세요.',
     default: '알림을 켜면 유효기간이 다가올 때 알려드려요.',
     unsupported: '이 브라우저는 웹 알림을 지원하지 않아요. 아이폰은 홈 화면에 추가한 뒤 열어주세요. 캘린더 알람은 어디서나 돼요.',
   }[p];
   $('#notiOn').hidden = p !== 'default';
+  $('#notiTest').hidden = !(p === 'granted' && state.pushOn);
 }
 $('#setDays').addEventListener('change', async () => {
   state.settings.days = $$('#setDays input').filter(i => i.checked).map(i => +i.value);
   await GB.setMeta('settings', state.settings);
+  syncPush();
   toast('알림 시점을 저장했어요. 이미 캘린더에 넣은 건 다시 받아야 반영돼요', 3000);
 });
 $('#setHour').addEventListener('change', async e => {
   state.settings.hour = +(e.target.value || '09').split(':')[0];
   await GB.setMeta('settings', state.settings);
-  toast('캘린더 알람 시각을 저장했어요');
+  syncPush().then(renderSettings);
+  toast('알림 시각을 저장했어요');
 });
 $('#notiOn').onclick = enableNotify;
 
@@ -1221,10 +1226,49 @@ async function enableNotify() {
     try {
       if (reg && 'periodicSync' in reg) await reg.periodicSync.register('gifticon-check', { minInterval: 12 * 3600 * 1000 });
     } catch (e) { /* 설치 안 한 경우 등 */ }
+    await syncPush();
     await GB.checkAndNotify(reg);
-    toast('알림을 켰어요 🔔');
+    toast(state.pushOn ? '알림을 켰어요 🔔 앱을 안 열어도 알려드릴게요' : '알림을 켰어요 🔔');
   }
   renderSettings();
+}
+$('#notiTest').onclick = async () => {
+  const b = $('#notiTest'); b.disabled = true;
+  try {
+    if (!(await syncPush())) return toast('이 휴대폰을 알림 받는 곳으로 등록하지 못했어요', 3000);
+    const r = await ACC.pushTest();
+    toast(r.sent ? '알림을 보냈어요. 앱을 내려두고 기다려 보세요' : '알림을 보내지 못했어요. 잠시 후 다시 해 주세요', 3500);
+  } catch (e) { toast('알림을 보내지 못했어요 (인터넷 연결 확인)', 3000); }
+  finally { b.disabled = false; }
+};
+
+/* 웹 푸시: 로그인하고 알림을 허용하면 이 휴대폰을 서버 알림 받는 곳으로 등록 → 앱을 안 열어도 알림이 옴 */
+const b64u = t => { const s = atob((t + '='.repeat((4 - (t.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function syncPush() {
+  const off = async () => { state.pushOn = false; await GB.setMeta('pushOn', false); return false; };
+  if (!ACC.signedIn() || typeof Notification === 'undefined' || Notification.permission !== 'granted') return off();
+  try {
+    const reg = await swReg();
+    if (!reg || !reg.pushManager) return off();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(ACC.VAPID) }); }
+      catch (e) { return off(); }
+    }
+    await ACC.pushSubscribe(sub, state.settings);
+    state.pushOn = true;
+    await GB.setMeta('pushOn', true); await GB.setMeta('pushEndpoint', sub.endpoint);
+    return true;
+  } catch (e) { return state.pushOn = !!(await GB.getMeta('pushOn')); } // 인터넷이 끊긴 경우: 전 상태 유지
+}
+// 로그아웃·계정 삭제 전: 이 휴대폰으로 더는 알림이 안 오게
+async function dropPush() {
+  try {
+    const ep = await GB.getMeta('pushEndpoint');
+    if (ep && ACC.signedIn()) await ACC.pushUnsubscribe(ep);
+    const reg = await swReg(); const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+    if (sub) await sub.unsubscribe();
+  } catch (e) { /* */ }
 }
 async function maybeAskNotify() {
   if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
@@ -1341,6 +1385,7 @@ async function afterLogin() {
   try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
   await syncNow();
   state.items = await GB.allItems(); render(); renderAccount();
+  await syncPush(); renderSettings();
   toast(`${ACC.email()} 계정과 맞췄어요`);
 }
 $('#authForgot').onclick = async () => {
@@ -1362,14 +1407,14 @@ $('#accOut').onclick = async () => {
   try { await ACC.sync(); } catch (e) { /* 아래에서 확인 */ }
   const left = Object.keys((await GB.getMeta('accPending')) || {}).length;
   if (!confirm(left ? `아직 계정에 못 올린 변경이 ${left}개 있어요. 지금 로그아웃하면 사라져요. 그래도 로그아웃할까요?` : '로그아웃하면 이 기기에서 기프티콘이 지워지고, 다시 로그인하면 돌아와요. 로그아웃할까요?')) return;
-  await ACC.signOut(); await GB.clearAll(); location.reload();
+  await dropPush(); await ACC.signOut(); await GB.clearAll(); location.reload();
 };
 $('#accDel').onclick = async () => {
   if (!confirm('계정을 삭제할까요?\n계정과 서버에 저장된 기프티콘이 모두 지워지고 되돌릴 수 없어요.')) return;
   if (!confirm('정말 삭제할까요? 이 기기의 기프티콘도 함께 지워져요.')) return;
   try {
     for (const f of await FAM.list()) { try { await FAM.leave(f.code); } catch (e) { /* */ } }
-    await ACC.deleteAccount(); await GB.clearAll(); alert('계정을 삭제했어요.'); location.reload();
+    await dropPush(); await ACC.deleteAccount(); await GB.clearAll(); alert('계정을 삭제했어요.'); location.reload();
   } catch (err) { toast(`삭제하지 못했어요: ${authErr(err)}`, 3500); }
 };
 async function renderAccount() {
@@ -1394,6 +1439,8 @@ async function renderAccount() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
   setInterval(() => { if (!document.hidden && (state.folders.length || ACC.signedIn())) syncNow(); }, 60000);
   renderAccount();
+  state.pushOn = !!(await GB.getMeta('pushOn'));
+  syncPush().then(() => { if (state.tab === 'set') renderSettings(); }); // 휴대폰의 받는 주소가 바뀌었을 수 있어서 열 때마다 다시 등록
   if (link && link.error) toast(`링크가 만료됐거나 잘못됐어요. 다시 해 주세요 (${link.error})`, 4000);
   else if (link && link.type === 'recovery') { $('#pwNew').value = ''; $('#pwSheet').showModal(); toast('새 비밀번호를 정해 주세요', 3000); }
   else if (link) afterLogin();

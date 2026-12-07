@@ -434,14 +434,14 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <label><input type="checkbox" value="1">하루 전</label>
         <label><input type="checkbox" value="0">당일</label>
       </div>
-      <label class="l">캘린더 알람 시각</label>
+      <label class="l">알림 시각 (앱 알림·캘린더 알람)</label>
       <input class="f" type="time" id="setHour" step="3600" style="max-width:160px">
     </div>
     <div class="card">
       <h3>📲 앱 알림</h3>
       <p id="notiState"></p>
-      <div class="btns" style="margin-top:8px"><button class="btn pri" id="notiOn">알림 켜기</button></div>
-      <p class="hint" style="margin-top:10px">· 웹앱 알림은 앱을 열 때, 그리고 안드로이드 크롬에 설치한 경우 하루 한 번쯤 자동으로 확인해요.<br>· 아이폰은 '홈 화면에 추가'한 뒤에만 알림이 와요. 가장 확실한 건 <b>캘린더 탭에서 휴대폰 캘린더에 넣기</b>예요.</p>
+      <div class="btns" style="margin-top:8px"><button class="btn pri" id="notiOn">알림 켜기</button><button class="btn" id="notiTest" hidden>알림 시험 보내기</button></div>
+      <p class="hint" style="margin-top:10px">· <b>로그인하고 알림을 켜면</b> 앱을 안 열어도 정한 날·시각에 알림이 와요. 로그인하지 않으면 앱을 열 때 알려드려요.<br>· 아이폰은 '홈 화면에 추가'한 앱에서만 알림이 와요 (iOS 16.4 이상). 캘린더 탭에서 <b>휴대폰 캘린더에 넣기</b>도 함께 쓰면 더 확실해요.</p>
     </div>
     <div class="card">
       <h3>📥 홈 화면에 설치</h3>

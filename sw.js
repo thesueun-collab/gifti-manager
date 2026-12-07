@@ -1,7 +1,7 @@
 /* 기프티콘 매니저 서비스워커: 오프라인 실행, 공유받기, 백그라운드 유효기간 확인 */
 importScripts('./core.js');
 
-const CACHE = 'gifticon-v47';
+const CACHE = 'gifticon-v48';
 const ASSETS = ['./', './index.html', './app.js', './core.js', './family.js', './account.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-mark.png', './star-patch.webp', './heart-patch.webp', './fonts/Galmuri11-Bold.woff2', './favicon-64.png', './fonts/pretendardvariable-dynamic-subset.css', './fonts/berry.css'];
 
 self.addEventListener('install', e => {
@@ -50,6 +50,20 @@ self.addEventListener('fetch', e => {
 // 크롬(안드로이드)에 설치한 경우: 하루 한 번쯤 브라우저가 깨워주면 유효기간 확인
 self.addEventListener('periodicsync', e => {
   if (e.tag === 'gifticon-check') e.waitUntil(GB.checkAndNotify(self.registration));
+});
+
+// 서버(웹 푸시)가 보낸 유효기간 알림: 앱이 닫혀 있어도 받음
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil((async () => {
+    await self.registration.showNotification(m.title || '기프티콘 매니저', {
+      body: m.body || '', tag: m.tag || 'gifticon', icon: 'icon-192.png', badge: 'icon-192.png', data: { id: m.id || null },
+    });
+    if (m.id && m.dl != null) { // 앱을 열었을 때 같은 알림을 또 띄우지 않게
+      const n = (await GB.getMeta('notified')) || {}; n[`${m.id}:${m.dl}`] = Date.now(); await GB.setMeta('notified', n);
+    }
+  })());
 });
 
 self.addEventListener('notificationclick', e => {
