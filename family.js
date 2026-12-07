@@ -1,6 +1,6 @@
-// 공유폴더: 폴더마다 초대 코드가 있고, 코드를 아는 사람끼리 그 폴더에 넣은 기프티콘을 함께 봄
-// (가족 폴더, 친구 폴더처럼 여러 개). 서버(Supabase, 서울)에는 폴더에 넣은 기프티콘만 올라가고,
-// 나머지는 지금처럼 휴대폰 안에만 있음. 서버 쪽 이름은 groups(=폴더).
+// 공유서랍: 공유서랍마다 초대 코드가 있고, 코드를 아는 사람끼리 그 공유서랍에 넣은 기프티콘을 함께 봄
+// (가족 공유서랍, 친구 공유서랍처럼 여러 개). 서버(Supabase, 서울)에는 공유서랍에 넣은 기프티콘만 올라가고,
+// 나머지는 지금처럼 휴대폰 안에만 있음. 서버 쪽 이름은 groups(=공유서랍).
 /* global GB */
 const FAM = (() => {
   const API = 'https://ibroioibsjfzwfmryfue.supabase.co/rest/v1/rpc/';
@@ -37,7 +37,7 @@ const FAM = (() => {
     return (meId = id);
   }
 
-  // 예전 '가족 보관함' 하나짜리 → 공유폴더 목록으로 옮기기 (한 번만)
+  // 예전 '가족 보관함' 하나짜리 → 공유서랍 목록으로 옮기기 (한 번만)
   let migrated = false;
   async function migrate() {
     if (migrated) return; migrated = true;
@@ -75,7 +75,7 @@ const FAM = (() => {
     await upd(f);
     return f;
   }
-  // 폴더에서 나가기: 내가 넣은 건 내 보관함에 남기고, 남이 넣은 건 지움
+  // 공유서랍에서 나가기: 내가 넣은 건 내 보관함에 남기고, 남이 넣은 건 지움
   async function leave(code) {
     try { await rpc('gm_leave', { p_code: code, p_member: await me() }); } catch (e) { /* 오프라인이어도 이 휴대폰에서는 나감 */ }
     await dropLocal(code);
@@ -113,7 +113,7 @@ const FAM = (() => {
   const fromData = async d => (d ? (await fetch(d)).blob() : null);
   const dataOf = it => { const d = { ...it }; for (const k of LOCAL_ONLY) delete d[k]; return d; };
 
-  // 못 보낸 변경은 모아뒀다가 다음 동기화 때 보냄 { '폴더코드|기프티콘id': 'put' | 'del' }
+  // 못 보낸 변경은 모아뒀다가 다음 동기화 때 보냄 { '공유서랍코드|기프티콘id': 'put' | 'del' }
   async function mark(key, op) { const p = (await GB.getMeta('famPending')) || {}; p[key] = op; await GB.setMeta('famPending', p); }
   async function unmark(key) { const p = (await GB.getMeta('famPending')) || {}; delete p[key]; await GB.setMeta('famPending', p); }
 
@@ -144,13 +144,13 @@ const FAM = (() => {
     try { await delRpc(code, id); await unmark(key); } catch (e) { if (e.code === 'invalid_code') await dropLocal(code); }
   }
 
-  // 모든 폴더: 보내기 → 받기. 바뀐 게 있으면 true
+  // 모든 공유서랍: 보내기 → 받기. 바뀐 게 있으면 true
   let running = null;
   function sync() { return (running ||= doSync().finally(() => { running = null; })); }
   async function doSync() {
     let changed = false;
     for (const f of await list()) {
-      try { if (await syncFolder(f)) changed = true; } catch (e) { /* 이 폴더는 다음에 */ }
+      try { if (await syncFolder(f)) changed = true; } catch (e) { /* 이 공유서랍은 다음에 */ }
     }
     return changed;
   }
@@ -181,7 +181,7 @@ const FAM = (() => {
     for (const row of res.items) {
       if (stillPending[`${f.code}|${row.id}`]) continue; // 내 쪽 변경이 아직 안 올라감 → 내 것 유지
       const cur = local.get(row.id);
-      if (cur && cur.folder !== f.code) continue; // 내가 다른 폴더로 옮겼거나 뺀 것
+      if (cur && cur.folder !== f.code) continue; // 내가 다른 공유서랍으로 옮겼거나 뺀 것
       if (row.deleted) {
         if (!cur) continue;
         if (cur.owner && cur.owner !== member) await GB.delItem(row.id); // 남이 넣은 건 지움

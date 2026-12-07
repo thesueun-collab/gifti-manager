@@ -1,7 +1,7 @@
-// 공유폴더 시험: 휴대폰 세 대(엄마·수은·지민)를 흉내 내고, Supabase 함수와 같은 규칙의 가짜 서버로
-// 폴더 두 개 만들기 → 상세에서 넣기 → 골라 넣기 → 초대 링크로 참여 → 사용 완료 반영 → 폴더 옮기기 →
+// 공유서랍 시험: 휴대폰 세 대(엄마·수은·지민)를 흉내 내고, Supabase 함수와 같은 규칙의 가짜 서버로
+// 공유서랍 두 개 만들기 → 상세에서 넣기 → 골라 넣기 → 초대 링크로 참여 → 사용 완료 반영 → 공유서랍 옮기기 →
 // 남이 넣은 것 빼기 → 나가기 → 예전 '가족 보관함' 데이터 옮기기까지 확인
-// 쓰는 법: 저장소 맨 위에서 python3 -m http.server 8765, 그리고 이 폴더에서 node folders.js
+// 쓰는 법: 저장소 맨 위에서 python3 -m http.server 8765, 그리고 이 공유서랍에서 node folders.js
 const { chromium } = require('playwright');
 const groups = {}; let tick = Date.parse('2026-12-05T00:00:00Z'); let seq = 0;
 const now = () => new Date(++tick).toISOString();
@@ -65,31 +65,31 @@ const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(cond ? 
   await A.click('#fdBack'); await A.fill('#famName', '대학 친구'); await A.click('#famCreate'); await A.waitForTimeout(400);
   await A.click('#fdBack'); await A.waitForTimeout(200);
   ok('two folders listed', (await A.$$('.fdcard')).length === 2);
-  // 상세 → 공유폴더에 넣기 → 우리 가족
-  await A.click('nav.tabs [data-tab=list]'); await A.click('.gc[data-id=a1]');
+  // 상세 → 공유서랍에 넣기 → 우리 가족
+  await A.click('nav.tabs [data-tab=list]'); await A.click('.gc[data-id=a1]'); await A.click('.useview [data-act=detail]'); await A.waitForTimeout(200);
   await A.click('#detFolder');
   await A.screenshot({ path: S + 'fd-choose.png' });
   await A.check('#folderChoices input[value=FAMI2345LYAA]'); await A.click('#folderSave'); await A.waitForTimeout(600);
   ok('detail put a1 in family', live('FAMI2345LYAA') === 'a1', live('FAMI2345LYAA'));
   await A.evaluate(() => $('#detDlg').close());
-  // 친구 폴더 → 골라 넣기 a2
+  // 친구 공유서랍 → 골라 넣기 a2
   await A.click('nav.tabs [data-tab=fam]'); await A.click('.fdcard[data-code=FRND6789CLUB]'); await A.click('#famPick');
   await A.screenshot({ path: S + 'fd-pick.png' });
   await A.check('#pickList input[value=a2]'); await A.click('#pickSave'); await A.waitForTimeout(600);
   ok('pick put a2 in friends', live('FRND6789CLUB') === 'a2', live('FRND6789CLUB'));
-  // 새 기프티콘 기본 폴더 = 보고 있던 폴더
+  // 새 기프티콘 기본 공유서랍 = 보고 있던 공유서랍
   await A.evaluate(() => openEdit(null)); ok('new item default folder = current', (await A.inputValue('#fFolder')) === 'FRND6789CLUB'); await A.evaluate(() => $('#editDlg').close());
   await A.click('#fdBack'); await A.waitForTimeout(200);
   await A.screenshot({ path: S + 'fd-home.png' });
   await A.click('nav.tabs [data-tab=list]'); await A.waitForTimeout(200);
   await A.screenshot({ path: S + 'fd-list.png' });
 
-  // B: 가족 폴더 초대 링크
+  // B: 가족 공유서랍 초대 링크
   const B = await phone(b, 'http://localhost:8765/?join=FAMI2345LYAA');
   await B.fill('#famNick', '수은'); await B.click('#famJoin'); await B.waitForTimeout(800);
   ok('B sees only family item', (await ids(B)) === 'a1@FAMI', await ids(B));
   await B.screenshot({ path: S + 'fd-B.png' });
-  // C: 친구 폴더
+  // C: 친구 공유서랍
   const C = await phone(b, 'http://localhost:8765/?join=FRND6789CLUB');
   await C.fill('#famNick', '지민'); await C.click('#famJoin'); await C.waitForTimeout(800);
   ok('C sees only friends item', (await ids(C)) === 'a2@FRND', await ids(C));
@@ -102,13 +102,13 @@ const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(cond ? 
   await B.evaluate(() => syncNow()); await C.evaluate(() => syncNow()); await B.waitForTimeout(600);
   ok('move: B gets a2', (await ids(B)).includes('a2@FAMI'), await ids(B));
   ok('move: C loses a2', (await ids(C)) === '', await ids(C));
-  // B(남이 넣은 것)가 a2를 폴더에서 빼기 → B 휴대폰에서 빠지고, A는 내 보관함에 남음
+  // B(남이 넣은 것)가 a2를 공유서랍에서 빼기 → B 휴대폰에서 빠지고, A는 내 보관함에 남음
   await B.evaluate(async () => { await setFolder(state.items.find(i => i.id === 'a2'), ''); }); await B.waitForTimeout(400);
   await A.evaluate(() => syncNow()); await A.waitForTimeout(600);
   ok('non-owner remove: gone on B', !(await ids(B)).includes('a2'), await ids(B));
   ok('non-owner remove: A keeps a2 unshared', (await ids(A)).split(',').includes('a2'), await ids(A));
   ok('a3 never uploaded', !JSON.stringify(groups).includes('"a3"'));
-  // A가 친구 폴더 나가기
+  // A가 친구 공유서랍 나가기
   await A.click('nav.tabs [data-tab=fam]'); await A.click('.fdcard[data-code=FRND6789CLUB]'); await A.click('#famLeave'); await A.waitForTimeout(400);
   ok('A left friends, C still there', JSON.stringify(groups.FRND6789CLUB.members.map(m => m.nick)) === '["지민"]');
   ok('A folder list now 1', (await A.$$('.fdcard')).length === 1);
