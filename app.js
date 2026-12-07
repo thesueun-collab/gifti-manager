@@ -962,7 +962,6 @@ async function renderFamily() {
   $('#fdHome').hidden = !!state.folder; $('#fdView').hidden = !state.folder;
   if (state.tab === 'fam') $('#fab').hidden = !state.folder;
   if (!state.folder) {
-    if (!$('#famNick').value) $('#famNick').value = (await GB.getMeta('nick')) || '';
     $('#fdList').innerHTML = state.folders.length ? state.folders.map(f => {
       const its = inFolder(f.code), act = its.filter(i => status(i) === 'active');
       const soon = act.filter(i => GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7).length;
@@ -1009,14 +1008,34 @@ $('#famGrid').addEventListener('click', e => { const b = e.target.closest('.gc')
 function famErr(e) {
   toast(e.code === 'invalid_code' ? '초대 코드가 맞지 않아요. 다시 확인해 주세요' : '연결이 안 돼요. 인터넷을 확인하고 다시 해주세요', 3000);
 }
-async function famNick() {
-  const nick = $('#famNick').value.trim();
-  if (!nick) { $('#famNick').focus(); toast('공유서랍에서 보일 내 이름을 넣어주세요'); return ''; }
-  await GB.setMeta('nick', nick);
-  return nick;
+// 내 이름은 공유서랍을 만들거나 참여한 뒤에 정함. 그 전에는 지난번 이름(없으면 '새 멤버')으로 임시로 들어감
+const tempNick = async () => (await GB.getMeta('nick')) || '새 멤버';
+function askNick(code, first) {
+  const f = folderOf(code); if (!f) return;
+  $('#nickTitle').textContent = `'${f.name}'에서 보일 내 이름`;
+  $('#nickInput').value = f.nick && f.nick !== '새 멤버' ? f.nick : '';
+  $('#nickLater').textContent = first ? '나중에 할게요' : '닫기';
+  $('#nickSheet').dataset.code = code;
+  $('#nickSheet').showModal();
+  setTimeout(() => $('#nickInput').focus(), 50);
 }
+$('#nickLater').onclick = () => $('#nickSheet').close();
+$('#nickInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#nickSave').click(); });
+$('#nickSave').onclick = async () => {
+  const nick = $('#nickInput').value.trim(), code = $('#nickSheet').dataset.code;
+  if (!nick) { $('#nickInput').focus(); return toast('이름을 넣어주세요 (예: 엄마, 수은)'); }
+  try {
+    await FAM.setNick(code, nick);
+    await GB.setMeta('nick', nick);
+    $('#nickSheet').close();
+    state.folders = await FAM.list();
+    if (state.folder === code) renderFamily();
+    toast(`이제 '${nick}'(으)로 보여요`);
+  } catch (e) { famErr(e); }
+};
+$('#famNickEdit').onclick = () => state.folder && askNick(state.folder, false);
 $('#famCreate').onclick = async () => {
-  const nick = await famNick(); if (!nick) return;
+  const nick = await tempNick();
   const name = $('#famName').value.trim();
   if (!name) { $('#famName').focus(); return toast('공유서랍 이름을 넣어주세요 (예: 우리 가족)'); }
   try {
@@ -1024,11 +1043,12 @@ $('#famCreate').onclick = async () => {
     $('#famName').value = '';
     state.folders = await FAM.list();
     openFolder(f.code);
-    toast(`'${name}' 공유서랍을 만들었어요. 초대하기로 함께 쓸 사람을 불러보세요`, 3500);
+    toast(`'${name}' 공유서랍을 만들었어요`);
+    askNick(f.code, true);
   } catch (e) { famErr(e); }
 };
 $('#famJoin').onclick = async () => {
-  const nick = await famNick(); if (!nick) return;
+  const nick = await tempNick();
   const code = FAM.norm($('#famCode').value);
   if (code.length !== 12) { $('#famCode').focus(); return toast('초대 코드 12자리를 넣어주세요'); }
   try {
@@ -1038,6 +1058,7 @@ $('#famJoin').onclick = async () => {
     await syncNow();
     state.folders = await FAM.list();
     openFolder(f.code);
+    askNick(f.code, true);
   } catch (e) { famErr(e); }
 };
 
@@ -1231,7 +1252,7 @@ async function takeShared() {
   const qs = new URLSearchParams(location.search);
   if (qs.get('shared')) await takeShared();
   if (qs.get('id')) { openDetail(qs.get('id')); history.replaceState(null, '', location.pathname); }
-  if (qs.get('join')) { const c = FAM.norm(qs.get('join')); history.replaceState(null, '', location.pathname); state.folder = null; showTab('fam'); if (folderOf(c)) openFolder(c); else { $('#famCode').value = FAM.fmtCode(c); $('#famNick').focus(); toast('공유서랍에 초대받았어요! 내 이름을 넣고 참여를 눌러주세요', 3500); } }
+  if (qs.get('join')) { const c = FAM.norm(qs.get('join')); history.replaceState(null, '', location.pathname); state.folder = null; showTab('fam'); if (folderOf(c)) openFolder(c); else { $('#famCode').value = FAM.fmtCode(c); toast('공유서랍에 초대받았어요! 참여를 눌러주세요', 3500); } }
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open) { reload().then(() => openDetail(e.data.open)); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
   setInterval(() => { if (!document.hidden && state.folders.length) syncNow(); }, 60000);

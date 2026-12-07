@@ -60,9 +60,13 @@ const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(cond ? 
   await A.reload(); await A.waitForTimeout(300);
   await A.click('nav.tabs [data-tab=fam]');
   await A.screenshot({ path: S + 'fd-empty.png' });
-  await A.fill('#famNick', '엄마'); await A.fill('#famName', '우리 가족'); await A.click('#famCreate'); await A.waitForTimeout(400);
+  await A.fill('#famName', '우리 가족'); await A.click('#famCreate'); await A.waitForTimeout(400);
+  ok('nick asked after create', await A.locator('#nickSheet[open]').count() === 1 && !(await A.inputValue('#nickInput')));
+  await A.fill('#nickInput', '엄마'); await A.click('#nickSave'); await A.waitForTimeout(300);
+  ok('nick saved to server', groups.FAMI2345LYAA.members.map(m => m.nick).join() === '엄마', groups.FAMI2345LYAA.members.map(m => m.nick).join());
   ok('opens folder after create', await A.isVisible('#fdView'), await A.textContent('#fdTitle'));
   await A.click('#fdBack'); await A.fill('#famName', '대학 친구'); await A.click('#famCreate'); await A.waitForTimeout(400);
+  ok('2nd create uses last nick', groups.FRND6789CLUB.members[0].nick === '엄마'); await A.click('#nickLater');
   await A.click('#fdBack'); await A.waitForTimeout(200);
   ok('two folders listed', (await A.$$('.fdcard')).length === 2);
   // 상세 → 공유서랍에 넣기 → 우리 가족
@@ -86,12 +90,12 @@ const ok = (name, cond, extra = '') => { if (!cond) fails++; console.log(cond ? 
 
   // B: 가족 공유서랍 초대 링크
   const B = await phone(b, 'http://localhost:8765/?join=FAMI2345LYAA');
-  await B.fill('#famNick', '수은'); await B.click('#famJoin'); await B.waitForTimeout(800);
+  await B.click('#famJoin'); await B.waitForTimeout(800); await B.fill('#nickInput', '수은'); await B.click('#nickSave'); await B.waitForTimeout(300);
   ok('B sees only family item', (await ids(B)) === 'a1@FAMI', await ids(B));
   await B.screenshot({ path: S + 'fd-B.png' });
   // C: 친구 공유서랍
   const C = await phone(b, 'http://localhost:8765/?join=FRND6789CLUB');
-  await C.fill('#famNick', '지민'); await C.click('#famJoin'); await C.waitForTimeout(800);
+  await C.click('#famJoin'); await C.waitForTimeout(800); await C.fill('#nickInput', '지민'); await C.click('#nickSave'); await C.waitForTimeout(300);
   ok('C sees only friends item', (await ids(C)) === 'a2@FRND', await ids(C));
   // B 사용 완료 → A
   await B.evaluate(async () => { const it = state.items.find(i => i.id === 'a1'); it.used = true; await saveItem(it); }); await B.waitForTimeout(400);

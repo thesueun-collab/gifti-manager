@@ -303,9 +303,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       </div>
       <div class="fdlist" id="fdList"></div>
       <div class="card">
-        <label class="l" style="margin-top:0">내 이름 (공유서랍에서 보일 이름)</label>
-        <input class="f" id="famNick" maxlength="20" placeholder="예) 엄마, 수은">
-        <label class="l">＋ 새 공유서랍 만들기</label>
+        <label class="l" style="margin-top:0">＋ 새 공유서랍 만들기</label>
         <div class="row2"><input class="f" id="famName" maxlength="40" placeholder="예) 우리 가족, 대학 친구"><button class="btn pri" id="famCreate">만들기</button></div>
         <label class="l">초대 코드로 참여하기</label>
         <div class="row2"><input class="f" id="famCode" maxlength="16" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off"><button class="btn" id="famJoin">참여</button></div>
@@ -325,6 +323,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
           <button class="btn pri" id="famInvite">초대하기</button>
           <button class="btn" id="famSync">지금 맞추기</button>
           <button class="btn" id="famPick">기프티콘 골라 넣기</button>
+          <button class="btn" id="famNickEdit">✏️ 내 이름 바꾸기</button>
         </div>
         <div class="btns" style="margin-top:8px"><button class="btn ghost" id="famLeave">이 공유서랍에서 나가기</button></div>
         <p class="hint" style="margin-top:10px">· 나가면 내가 넣은 기프티콘은 내 보관함에 남고, 다른 사람이 넣은 건 내 휴대폰에서 빠져요.<br>· 마지막 사람이 나가면 서버의 공유서랍과 사진이 모두 지워져요.</p>
@@ -463,6 +462,14 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
   <div class="picklist" id="pickList"></div>
   <button class="btn pri wide" id="pickSave">저장</button>
   <button class="btn ghost wide" id="pickCancel">닫기</button>
+</dialog>
+
+<dialog id="nickSheet" class="sheet">
+  <h3 id="nickTitle">이 공유서랍에서 보일 내 이름</h3>
+  <p class="hint" style="margin:0 0 10px">함께 쓰는 사람들에게 이 이름으로 보여요. 공유서랍마다 다르게 정할 수 있어요.</p>
+  <input class="f" id="nickInput" maxlength="20" placeholder="예) 엄마, 수은" autocomplete="off">
+  <button class="btn pri wide" id="nickSave" style="margin-top:10px">저장</button>
+  <button class="btn ghost wide" id="nickLater">나중에 할게요</button>
 </dialog>
 
 <dialog id="folderSheet" class="sheet">

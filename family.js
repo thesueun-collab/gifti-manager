@@ -75,6 +75,13 @@ const FAM = (() => {
     await upd(f);
     return f;
   }
+  // 이 공유서랍에서 보일 내 이름 바꾸기 (참여를 다시 부르면 이름만 바뀜)
+  async function setNick(code, nick) {
+    const info = await rpc('gm_join', { p_code: code, p_member: await me(), p_nick: nick });
+    const f = await get(code); if (!f) return;
+    f.nick = nick; f.members = info.members; f.name = info.name || f.name;
+    await upd(f);
+  }
   // 공유서랍에서 나가기: 내가 넣은 건 내 보관함에 남기고, 남이 넣은 건 지움
   async function leave(code) {
     try { await rpc('gm_leave', { p_code: code, p_member: await me() }); } catch (e) { /* 오프라인이어도 이 휴대폰에서는 나감 */ }
@@ -198,5 +205,5 @@ const FAM = (() => {
     return changed;
   }
 
-  return { list, get, create, join, leave, push, pushDelete, sync, me, fmtCode, norm };
+  return { list, get, create, join, setNick, leave, push, pushDelete, sync, me, fmtCode, norm };
 })();
