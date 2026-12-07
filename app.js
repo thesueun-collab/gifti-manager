@@ -969,7 +969,7 @@ async function renderFamily() {
       return `<button class="fdcard" data-code="${f.code}"><span class="ic">📁</span>
         <span class="x"><b>${esc(f.name)}</b><small>${(f.members || []).map(m => esc(m.nick)).join(', ')} · ${(f.members || []).length}명${soon ? ` · <b style="display:inline;color:var(--red)">곧 만료 ${soon}</b>` : ''}</small></span>
         <span class="n">${act.length}</span></button>`;
-    }).join('') : '<div class="empty" style="padding:20px 12px"><div class="big">📁</div><p><b>아직 공유서랍이 없어요</b><br>아래에서 공유서랍을 만들고 함께 쓸 사람을 초대해 보세요.</p></div>';
+    }).join('') : '<div class="empty" style="padding:20px 12px"><img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 공유서랍이 없어요</b><br>아래에서 공유서랍을 만들고<br>함께 쓸 사람을 초대해 보세요.</p></div>';
     return;
   }
   const f = folderOf(state.folder), me = await FAM.me();
