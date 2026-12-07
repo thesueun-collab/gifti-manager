@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const NM = path.join(__dirname, 'node_modules');
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
   const ctx = await b.newContext({ serviceWorkers: 'block' });
   await ctx.route('https://cdn.jsdelivr.net/**', async r => {
     let p = new URL(r.request().url()).pathname.replace(/^\/npm\//, '').replace(/^(@[^/]+\/[^@/]+|[^@/]+)@[^/]+/, '$1');

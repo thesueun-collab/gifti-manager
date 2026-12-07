@@ -972,9 +972,12 @@ function parseGifticon(raw, ocrLines) {
     }
   }
   if (!name) name = lines.find(good) || '';
-  // 굵은 영문을 숫자로 잘못 읽는 흔한 경우 바로잡기: (106) → (ICE), (H0T) → (HOT)
-  if (name) name = name.replace(/\(\s*[1Il|]\s*[0OoCc]\s*[6EeGg]\s*\)/g, '(ICE)').replace(/\(\s*[Hh]\s*[0Oo]\s*[Tt7]\s*\)/g, '(HOT)')
-    .replace(/^\s*[1Il|][0OoCc][6Ee](?=[가-힣])/, 'ICE ');
+  // 굵은 영문을 숫자로 잘못 읽는 흔한 경우 바로잡기: (106)·(06)·([06)·(1CE) → (ICE), (H0T) → (HOT)
+  // 사파리처럼 사진을 거칠게 줄이면 I가 빠지거나 [ 로 읽혀서, 괄호 속 2~3글자를 모양으로 봄
+  const ICE_RX = /^[1Il|!\[\]]?[0OoCcGgDQ(][6EeFfGg8&3]$/, HOT_RX = /^[HhNn#][0OoDQ][Tt7]$/;
+  const fixTag = (m, inner) => { const t = inner.replace(/\s/g, ''); return ICE_RX.test(t) ? '(ICE)' : HOT_RX.test(t) ? '(HOT)' : m; };
+  if (name) name = name.replace(/[(\[]\s*([^()가-힣]{2,5}?)\s*\)/g, fixTag)
+    .replace(/^\s*[1Il|][0OoCc][6Ee]\)?(?=\s*[가-힣])/, '(ICE)');
   if (name) name = name.replace(/^[^\p{L}\p{N}(\[【]+/u, '').replace(/\s*[ᅮㅜ]$/, ' T').replace(/[\u1100-\u11FF\u3131-\u318E](?![가-힣])/g, m => (m === 'ᅮ' || m === 'ㅜ' ? 'T' : '')).trim();
   if (name) res.name = stripBrand(name);
   return res;
