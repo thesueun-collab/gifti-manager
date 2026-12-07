@@ -108,13 +108,13 @@ header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글�
 @font-face{font-family:"Galmuri11";font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
 .pxrow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
 .px{position:relative;overflow:hidden;font-family:"Galmuri11",sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;color:#fff;cursor:pointer;
-  padding:11px 20px;border:1px solid #3F5A2A;border-radius:999px;
-  background:linear-gradient(180deg,#86A862 0%,#5D7D3F 52%,#4C6A31 100%);
-  text-shadow:0 1px 1px #0005;
-  box-shadow:inset 0 1px 0 #ffffff80,inset 0 -3px 6px #0000002e,0 3px 8px #2B3D1A40}
+  padding:11px 20px;border:1px solid #5D7D3F99;border-radius:999px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  background:linear-gradient(180deg,#A9C886b3 0%,#8BAE67a6 52%,#7A9E58b3 100%);
+  text-shadow:0 1px 2px #3B5225b3;
+  box-shadow:inset 0 1px 0 #ffffff80,inset 0 -3px 6px #0000001f,0 3px 8px #2B3D1A2e}
 .px::before{content:"";position:absolute;left:5%;right:5%;top:1px;height:46%;border-radius:999px 999px 50% 50%/999px 999px 60% 60%;background:linear-gradient(180deg,#ffffff4a,#ffffff05);pointer-events:none}
 .px::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 90% at 80% 0%,#ffffff1f,transparent 55%);pointer-events:none}
-.px:active{transform:translateY(1px);background:linear-gradient(180deg,#5D7D3F,#4C6A31);box-shadow:inset 0 2px 6px #0000004d}
+.px:active{transform:translateY(1px);background:linear-gradient(180deg,#8BAE67cc,#7A9E58cc);box-shadow:inset 0 2px 6px #0000004d}
 .btns.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px} /* 버튼 네 개를 같은 크기·간격으로 */
 .btns.grid2 .btn{width:100%;margin:0}
 .famcode b{font-size:1.02rem;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--text)}
