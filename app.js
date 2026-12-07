@@ -972,7 +972,7 @@ async function renderFamily() {
     return;
   }
   const f = folderOf(state.folder), me = await FAM.me();
-  $('#fdTitle').textContent = `📁 ${f.name}`;
+  $('#fdTitle').textContent = f.name;
   $('#fdSub').textContent = `${(f.members || []).length}명이 같이 써요 · 사용 가능 ${inFolder(f.code).filter(i => status(i) === 'active').length}개`;
   $('#famCodeShow').textContent = FAM.fmtCode(f.code);
   $('#famMembers').innerHTML = (f.members || []).map(m => `<span>${esc(m.nick)}${m.id === me ? ' (나)' : ''}</span>`).join('');
@@ -987,7 +987,7 @@ async function renderFamList() {
   $('#famGrid').innerHTML = list.map(cardHTML).join('');
   $('#famEmpty').hidden = list.length > 0;
   $('#famEmpty').innerHTML = famFilter === 'active'
-    ? '<img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 이 공유서랍에 기프티콘이 없어요</b><br><b>기프티콘 골라 넣기</b>를 누르거나<br>보관함의 <b>상세 보기</b>에서<br><b>공유서랍에 넣기</b>를 눌러보세요.</p>'
+    ? '<img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 이 공유서랍에 기프티콘이 없어요</b></p>'
     : '<p>해당하는 기프티콘이 없어요.</p>';
 }
 function openFolder(code) {
