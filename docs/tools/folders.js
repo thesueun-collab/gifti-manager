@@ -40,6 +40,7 @@ async function phone(b, url = 'http://localhost:8765/') {
   p.on('pageerror', e => console.log('PAGEERROR', e.message));
   p.on('dialog', d => d.accept());
   await p.goto(url); await p.waitForTimeout(400);
+  await p.evaluate(async () => { await GB.setMeta('authSkip', true); hideAuth(); }); // 로그인 없이 쓰기
   return p;
 }
 const ids = p => p.evaluate(async () => (await GB.allItems()).map(i => `${i.id}${i.folder ? '@' + i.folder.slice(0, 4) : ''}${i.used ? '(used)' : ''}`).sort().join(','));

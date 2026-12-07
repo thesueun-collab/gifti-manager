@@ -5,7 +5,7 @@
 const FAM = (() => {
   const API = 'https://ibroioibsjfzwfmryfue.supabase.co/rest/v1/rpc/';
   const KEY = 'sb_publishable_oTBRbffy8ApxWYmzvStG7g_iwipu506'; // 공개용 키 (함수 호출만 가능, 표는 직접 못 봄)
-  const LOCAL_ONLY = ['image', 'imgSynced', 'sharedBy', 'sharedAt', 'folder', 'shared'];
+  const LOCAL_ONLY = ['image', 'imgSynced', 'sharedBy', 'sharedAt', 'folder', 'shared', 'cloudImg', 'cloudAt'];
 
   async function rpc(fn, body) {
     const r = await fetch(API + fn, {
@@ -57,7 +57,7 @@ const FAM = (() => {
     await GB.setMeta('famPending', np);
   }
   async function list() { await migrate(); return (await GB.getMeta('folders')) || []; }
-  async function saveList(l) { await GB.setMeta('folders', l); }
+  async function saveList(l) { await GB.setMeta('folders', l); if (typeof ACC !== 'undefined') ACC.pushMeta().catch(() => {}); } // 계정에도 공유서랍 목록 저장
   async function get(code) { return (await list()).find(f => f.code === code) || null; }
   async function upd(f) { const l = await list(); const i = l.findIndex(x => x.code === f.code); if (i >= 0) l[i] = f; else l.push(f); await saveList(l); }
 
@@ -75,6 +75,23 @@ const FAM = (() => {
     await upd(f);
     return f;
   }
+  // 계정에 로그인했을 때: 계정의 멤버 id를 이 기기에서도 씀. 이 기기에서 쓰던 공유서랍에는 새 id로 다시 들어가고 옛 id는 뺌
+  async function adoptMe(newId) {
+    const old = await me();
+    if (old === newId) return;
+    await GB.setMeta('memberId', newId); meId = newId;
+    for (const f of await list()) {
+      try { await rpc('gm_join', { p_code: f.code, p_member: newId, p_nick: f.nick || '새 멤버' }); await rpc('gm_leave', { p_code: f.code, p_member: old }); } catch (e) { /* 다음에 */ }
+    }
+    for (const it of await GB.allItems()) {
+      if (it.owner !== old) continue;
+      it.owner = newId; await GB.putItem(it);
+      if (it.folder) push(it); // 공유서랍에도 주인 바뀐 걸 알림
+    }
+  }
+  async function rejoin(code, nick) { await rpc('gm_join', { p_code: code, p_member: await me(), p_nick: nick }); }
+  // 계정에 있던 공유서랍을 이 기기 목록에 추가 (기프티콘은 다음 동기화 때 받음)
+  async function addLocal(c) { if (await get(c.code)) return; await upd({ code: c.code, name: c.name, nick: c.nick, since: null, members: [] }); }
   // 이 공유서랍에서 보일 내 이름 바꾸기 (참여를 다시 부르면 이름만 바뀜)
   async function setNick(code, nick) {
     const info = await rpc('gm_join', { p_code: code, p_member: await me(), p_nick: nick });
@@ -197,7 +214,10 @@ const FAM = (() => {
       }
       if (cur && cur.sharedAt === row.updated_at) continue;
       const image = row.image_changed ? await fromData(row.image) : (cur ? cur.image : null);
-      await GB.putItem({ ...row.data, id: row.id, folder: f.code, image, imgSynced: true, sharedBy: row.updated_by === member ? '' : nickOf(row.updated_by), sharedAt: row.updated_at });
+      const cloud = cur && !row.image_changed ? { cloudImg: cur.cloudImg, cloudAt: cur.cloudAt } : {};
+      const put = { ...row.data, ...cloud, id: row.id, folder: f.code, image, imgSynced: true, sharedBy: row.updated_by === member ? '' : nickOf(row.updated_by), sharedAt: row.updated_at };
+      await GB.putItem(put);
+      if (put.owner === member && typeof ACC !== 'undefined') ACC.push(put); // 내 기프티콘을 다른 사람이 바꿈(예: 사용 완료) → 내 계정에도
       changed = true;
     }
     f.since = res.now;
@@ -205,5 +225,5 @@ const FAM = (() => {
     return changed;
   }
 
-  return { list, get, create, join, setNick, leave, push, pushDelete, sync, me, fmtCode, norm };
+  return { list, get, create, join, setNick, leave, adoptMe, rejoin, addLocal, forget: dropLocal, toData, fromData, push, pushDelete, sync, me, fmtCode, norm };
 })();

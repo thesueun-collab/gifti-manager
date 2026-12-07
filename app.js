@@ -124,16 +124,22 @@ const catEmoji = it => CAT[catOf(it)].emoji;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // 저장하면서 가족 공유 기프티콘이면 서버에도 보냄
-async function saveItem(it) { await GB.putItem(it); if (it.folder) FAM.push(it); }
-async function removeItem(it) { await GB.delItem(it.id); if (it.folder) FAM.pushDelete(it.folder, it.id); }
+async function saveItem(it) { await GB.putItem(it); if (it.folder) FAM.push(it); ACC.push(it); }
+async function removeItem(it) { await GB.delItem(it.id); if (it.folder) FAM.pushDelete(it.folder, it.id); ACC.pushDelete(it); }
 const folderOf = code => state.folders.find(f => f.code === code);
 const folderName = code => (folderOf(code) || {}).name || '공유서랍';
 let syncing = false;
 async function syncNow(quiet = true) {
   if (syncing) return; syncing = true;
   try {
-    const changed = await FAM.sync();
+    let changed = false;
+    if (ACC.signedIn()) {
+      try { changed = await ACC.sync(); }
+      catch (e) { if (e.kind === 'expired') { toast('로그인이 풀렸어요. 다시 로그인해 주세요', 3000); showAuth('in'); } else throw e; }
+    }
+    if (await FAM.sync()) changed = true;
     state.folders = await FAM.list();
+    renderAccount();
     if (changed) { state.items = await GB.allItems(); render(); if (state.tab === 'cal') renderCal(); }
     if (!quiet) toast(changed ? '새로 고쳤어요' : '이미 최신이에요');
     if (state.tab === 'fam') renderFamily();
@@ -1094,7 +1100,7 @@ async function setFolder(it, code) {
   delete it.sharedBy; delete it.imgSynced; delete it.sharedAt; delete it.shared;
   if (code) { it.folder = code; await saveItem(it); }
   else if (it.owner && it.owner !== me) { await GB.delItem(it.id); } // 남이 넣은 걸 빼면 내 휴대폰에서도 빠짐
-  else { delete it.folder; await GB.putItem(it); }
+  else { delete it.folder; await GB.putItem(it); ACC.push(it); }
   state.items = await GB.allItems(); render();
 }
 let folderTarget = null;
@@ -1243,7 +1249,8 @@ $('#restoreFile').addEventListener('change', async e => {
     if (data.app !== 'gifticon-box') throw new Error('형식 다름');
     for (const it of data.items) {
       if (it.image) it.image = await (await fetch(it.image)).blob();
-      await GB.putItem(it);
+      delete it.cloudImg; delete it.cloudAt;
+      await GB.putItem(it); await ACC.push(it);
     }
     toast(`${data.items.length}개를 불러왔어요`);
     reload();
@@ -1278,7 +1285,92 @@ async function takeShared() {
   if (files.length) addFiles(files);
 }
 
+/* ───────── 계정 (이메일 로그인) ───────── */
+let authMode = 'up';
+function setAuthMode(m) {
+  authMode = m;
+  $$('#authSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#authGo').textContent = m === 'up' ? '가입하고 시작하기' : '로그인';
+  $('#authPw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
+  $('#authForgot').hidden = m !== 'in';
+  authMsg('');
+}
+function authMsg(t, err) { const p = $('#authMsg'); p.textContent = t; p.classList.toggle('err', !!err); }
+function showAuth(mode) { setAuthMode(mode || 'up'); $('#authView').hidden = false; document.body.style.overflow = 'hidden'; }
+function hideAuth() { $('#authView').hidden = true; document.body.style.overflow = ''; }
+const AUTH_ERR = {
+  wrong: '이메일이나 비밀번호가 맞지 않아요', exists: '이미 가입된 이메일이에요. "계정이 있어요"에서 로그인해 주세요',
+  confirm: '아직 이메일 확인이 안 됐어요. 받은 메일의 링크를 먼저 눌러 주세요', weak: '비밀번호를 6자 이상으로 정해 주세요',
+  rate: '잠시 후에 다시 해 주세요 (요청이 너무 많아요)', bademail: '이메일 주소를 다시 확인해 주세요', net: '인터넷 연결을 확인해 주세요',
+};
+const authErr = e => AUTH_ERR[e.kind] || `잠시 문제가 생겼어요 (${e.message})`;
+$('#authSeg').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setAuthMode(b.dataset.mode); });
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const mail = $('#authEmail').value.trim(), pw = $('#authPw').value;
+  if (!/^\S+@\S+\.\S+$/.test(mail)) { $('#authEmail').focus(); return authMsg('이메일 주소를 넣어 주세요', true); }
+  if (pw.length < 6) { $('#authPw').focus(); return authMsg('비밀번호를 6자 이상 넣어 주세요', true); }
+  const btn = $('#authGo'); btn.disabled = true; authMsg(authMode === 'up' ? '계정을 만드는 중…' : '로그인하는 중…');
+  try {
+    if (authMode === 'up') {
+      const r = await ACC.signUp(mail, pw);
+      if (!r.signedIn) { authMsg(`${mail}로 확인 메일을 보냈어요. 메일의 링크를 누르면 가입이 끝나요.`); return; }
+    } else await ACC.signIn(mail, pw);
+    await afterLogin();
+  } catch (err) { authMsg(authErr(err), true); }
+  finally { btn.disabled = false; }
+});
+async function afterLogin() {
+  await GB.setMeta('accFirst', true); // 이 기기의 기프티콘을 계정으로 올리고, 계정의 기프티콘을 받아옴
+  $('#authPw').value = '';
+  hideAuth();
+  toast('로그인했어요. 보관함을 맞추는 중…', 2500);
+  try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
+  await syncNow();
+  state.items = await GB.allItems(); render(); renderAccount();
+  toast(`${ACC.email()} 계정과 맞췄어요`);
+}
+$('#authForgot').onclick = async () => {
+  const mail = $('#authEmail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(mail)) { $('#authEmail').focus(); return authMsg('가입한 이메일을 먼저 넣어 주세요', true); }
+  try { await ACC.recover(mail); authMsg(`${mail}로 비밀번호 재설정 메일을 보냈어요.`); } catch (err) { authMsg(authErr(err), true); }
+};
+$('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); };
+$('#accLogin').onclick = () => showAuth('up');
+$('#accSyncNow').onclick = () => syncNow(false);
+$('#accPw').onclick = () => { $('#pwNew').value = ''; $('#pwSheet').showModal(); };
+$('#pwCancel').onclick = () => $('#pwSheet').close();
+$('#pwSave').onclick = async () => {
+  const pw = $('#pwNew').value;
+  if (pw.length < 6) { $('#pwNew').focus(); return toast('비밀번호를 6자 이상 넣어 주세요'); }
+  try { await ACC.setPassword(pw); $('#pwSheet').close(); toast('비밀번호를 바꿨어요'); } catch (err) { toast(authErr(err), 3000); }
+};
+$('#accOut').onclick = async () => {
+  try { await ACC.sync(); } catch (e) { /* 아래에서 확인 */ }
+  const left = Object.keys((await GB.getMeta('accPending')) || {}).length;
+  if (!confirm(left ? `아직 계정에 못 올린 변경이 ${left}개 있어요. 지금 로그아웃하면 사라져요. 그래도 로그아웃할까요?` : '로그아웃하면 이 기기에서 기프티콘이 지워지고, 다시 로그인하면 돌아와요. 로그아웃할까요?')) return;
+  await ACC.signOut(); await GB.clearAll(); location.reload();
+};
+$('#accDel').onclick = async () => {
+  if (!confirm('계정을 삭제할까요?\n계정과 서버에 저장된 기프티콘이 모두 지워지고 되돌릴 수 없어요.')) return;
+  if (!confirm('정말 삭제할까요? 이 기기의 기프티콘도 함께 지워져요.')) return;
+  try {
+    for (const f of await FAM.list()) { try { await FAM.leave(f.code); } catch (e) { /* */ } }
+    await ACC.deleteAccount(); await GB.clearAll(); alert('계정을 삭제했어요.'); location.reload();
+  } catch (err) { toast(`삭제하지 못했어요: ${authErr(err)}`, 3500); }
+};
+async function renderAccount() {
+  const on = ACC.signedIn();
+  $('#accIn').hidden = !on; $('#accOutBox').hidden = on;
+  if (!on) return;
+  $('#accEmail').textContent = ACC.email();
+  const at = await GB.getMeta('accSince');
+  $('#accSyncAt').textContent = at ? `마지막으로 맞춘 시각 ${new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 맞추지 않았어요';
+}
+
 (async function init() {
+  await ACC.load();
+  const link = await ACC.fromLink(); // 메일의 확인·재설정 링크로 들어왔을 때
   state.settings = await GB.getSettings();
   await reload();
   const qs = new URLSearchParams(location.search);
@@ -1287,5 +1379,10 @@ async function takeShared() {
   if (qs.get('join')) { const c = FAM.norm(qs.get('join')); history.replaceState(null, '', location.pathname); state.folder = null; showTab('fam'); if (folderOf(c)) openFolder(c); else { $('#famCode').value = FAM.fmtCode(c); toast('공유서랍에 초대받았어요! 참여를 눌러주세요', 3500); } }
   navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open) { reload().then(() => openDetail(e.data.open)); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reload(); });
-  setInterval(() => { if (!document.hidden && state.folders.length) syncNow(); }, 60000);
+  setInterval(() => { if (!document.hidden && (state.folders.length || ACC.signedIn())) syncNow(); }, 60000);
+  renderAccount();
+  if (link && link.error) toast(`링크가 만료됐거나 잘못됐어요. 다시 해 주세요 (${link.error})`, 4000);
+  else if (link && link.type === 'recovery') { $('#pwNew').value = ''; $('#pwSheet').showModal(); toast('새 비밀번호를 정해 주세요', 3000); }
+  else if (link) afterLogin();
+  else if (!ACC.signedIn() && !(await GB.getMeta('authSkip'))) showAuth('up');
 })();

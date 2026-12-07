@@ -243,6 +243,21 @@ header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글�
 dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:100%;max-width:640px;max-height:100%;height:100%;margin:0 auto}
 dialog.sheet{height:auto;margin-bottom:0;border-radius:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 dialog::backdrop{background:#0008}
+/* 로그인 화면 */
+.authview{position:fixed;inset:0;z-index:250;background:var(--teal);color:var(--lime);display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));overflow:auto}
+.auth-box{width:100%;max-width:360px;text-align:center}
+.auth-logo{display:block;margin:0 auto 8px}
+.auth-box h2{margin:0 0 6px;font-size:1.45rem;font-weight:800;color:var(--lime)}
+.auth-sub{margin:0 0 18px;color:#E9EEC9;font-size:.92rem;line-height:1.5}
+.auth-seg{display:flex;margin-bottom:10px;border:1px solid #D7DFA366}
+.auth-seg button{flex:1;padding:10px;border:0;background:transparent;color:#E9EEC9;font-weight:700}
+.auth-seg button.on{background:var(--lime);color:var(--teal)}
+#authForm .f{width:100%;margin:0 0 8px;background:#fff;color:#1A4862}
+.auth-go{background:var(--lime);color:var(--teal);font-size:1.02rem;padding:13px}
+.auth-msg{min-height:1.3em;margin:10px 0 4px;font-size:.88rem;color:#fff;line-height:1.45}
+.auth-msg.err{color:#FFC9C2}
+.linkbtn{display:block;margin:6px auto 0;border:0;background:none;color:inherit;opacity:.85;font-size:.88rem;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.linkbtn.danger{color:var(--red);margin-top:12px}
 .dlg{display:flex;flex-direction:column;height:100%}
 .dlg .top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
 .dlg .top b{flex:1;font-size:1.05rem}
@@ -391,6 +406,23 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
   <!-- 설정 -->
   <section id="tab-set" hidden>
+    <div class="card" id="accCard">
+      <h3>👤 계정</h3>
+      <div id="accIn" hidden>
+        <p><b id="accEmail"></b>(으)로 로그인했어요</p>
+        <p class="hint" id="accSyncAt"></p>
+        <div class="btns" style="margin-top:8px">
+          <button class="btn" id="accSyncNow">지금 맞추기</button>
+          <button class="btn" id="accPw">비밀번호 바꾸기</button>
+          <button class="btn ghost" id="accOut">로그아웃</button>
+        </div>
+        <button class="linkbtn danger" id="accDel">계정 삭제</button>
+      </div>
+      <div id="accOutBox" hidden>
+        <p>로그인하면 다른 휴대폰·브라우저에서도 같은 보관함을 볼 수 있어요.</p>
+        <div class="btns" style="margin-top:8px"><button class="btn pri" id="accLogin">로그인 / 가입하기</button></div>
+      </div>
+    </div>
     <div class="card">
       <h3>🔔 알림 시점</h3>
       <p>유효기간 며칠 전에 알려줄까요? (앱 알림과 캘린더 알람에 함께 적용)</p>
@@ -419,7 +451,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     </div>
     <div class="card">
       <h3>💾 백업</h3>
-      <p>사진과 정보는 서버가 아닌 <b>이 휴대폰 안에만</b> 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아두세요.</p>
+      <p>로그인하면 사진과 정보가 계정에도 저장돼요. 로그인하지 않았다면 <b>이 브라우저 안에만</b> 있으니, 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아두세요.</p>
       <div class="btns" style="margin-top:8px">
         <button class="btn" id="backup">백업 파일 받기</button>
         <button class="btn ghost" id="restore">백업 불러오기</button>
@@ -428,6 +460,29 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     </div>
   </section>
 </main>
+
+<div class="authview" id="authView" hidden>
+  <div class="auth-box">
+    <img class="auth-logo" src="logo-mark.png" alt="" width="64" height="64">
+    <h2>나만의 기프티콘 매니저</h2>
+    <p class="auth-sub">이메일로 계정을 만들면<br>어느 휴대폰·브라우저에서든 내 기프티콘을 볼 수 있어요</p>
+    <div class="auth-seg" id="authSeg"><button type="button" data-mode="up" class="on">처음이에요</button><button type="button" data-mode="in">계정이 있어요</button></div>
+    <form id="authForm" novalidate>
+      <input class="f" id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="이메일">
+      <input class="f" id="authPw" type="password" autocomplete="new-password" placeholder="비밀번호 (6자 이상)">
+      <button class="btn wide auth-go" id="authGo">가입하고 시작하기</button>
+    </form>
+    <p class="auth-msg" id="authMsg" role="status"></p>
+    <button type="button" class="linkbtn" id="authForgot" hidden>비밀번호를 잊었어요</button>
+    <button type="button" class="linkbtn" id="authSkip">로그인 없이 먼저 써볼게요</button>
+  </div>
+</div>
+<dialog id="pwSheet" class="sheet">
+  <h3>새 비밀번호</h3>
+  <input class="f" id="pwNew" type="password" autocomplete="new-password" placeholder="6자 이상">
+  <button class="btn pri wide" id="pwSave" style="margin-top:10px">바꾸기</button>
+  <button class="btn ghost wide" id="pwCancel">닫기</button>
+</dialog>
 
 <button class="fab" id="fab" aria-label="기프티콘 추가">＋</button>
 <input type="file" id="file" accept="image/*" multiple hidden>
@@ -569,6 +624,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
 <script src="core.js"></script>
 <script src="family.js"></script>
+<script src="account.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -91,3 +91,13 @@ node real-samples.js
 
 - 캘린더 12월 크리스마스 테마: renderCal에서 12월이면 `.board.xmas` (빨간 체크+눈송이 바탕, 초록 포인트, 스티커 🎄, 25일 🎅, 다크모드 따로). 다른 달은 원래대로
 - 캘린더 달별 색 조합: app.js `MONTH_THEME`(1~11월, 색·바탕·스티커·문구 이모지) → `.board.th` CSS 변수. 12월은 `.xmas`
+
+## 계정 (이메일 로그인) — 2026-12-07
+- `account.js`(`ACC`): Supabase Auth REST를 직접 부름(라이브러리 없음). 이메일+비밀번호 가입·로그인, 토큰 자동 갱신, 메일 링크(#access_token) 처리, 비밀번호 재설정·변경, 로그아웃, 계정 삭제
+- 서버: `supabase/migrations/20261207_accounts.sql` — `user_items`(내 기프티콘, 사진은 data URL), `user_meta`(공유서랍 목록·멤버 id), RLS로 본인 것만. 함수 `me_push`, `me_pull`, `me_delete_account`
+- 동기화: 저장·삭제 때 `ACC.push/pushDelete`, 1분마다·앱 열 때 `ACC.sync`(못 보낸 것 보내기 → 바뀐 것 받기, 사진은 바뀐 때만). 남이 공유서랍에 넣은 건 계정에 안 올리고 공유서랍에서 받음
+- 처음 로그인(`accFirst`): 계정의 멤버 id를 이 기기에서 씀(`FAM.adoptMe`), 이 기기의 공유서랍·기프티콘을 계정으로 합침
+- 로그아웃: 못 보낸 변경 확인 → 이 기기 데이터 지움(`GB.clearAll`) → 로그인 화면
+- 첫 화면: 로그인 안 했고 '로그인 없이 먼저 써볼게요'(`authSkip`)도 안 눌렀으면 로그인 화면
+- 시험: `node docs/tools/account.js` (가짜 서버, 29개 확인)
+- **Supabase 대시보드에서 해야 할 것**: Authentication → Sign In / Providers → Email의 'Confirm email' 끄기(바로 가입), URL Configuration의 Site URL을 https://gifti-manager.vercel.app 로. 비밀번호 재설정 메일을 실제 사용자에게 보내려면 SMTP(예: Resend) 연결 필요

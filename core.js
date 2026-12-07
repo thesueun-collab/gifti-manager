@@ -35,6 +35,12 @@ const GB = (() => {
   const delItem = id => run('items', 'readwrite', s => s.delete(id));
   const getMeta = k => run('meta', 'readonly', s => s.get(k));
   const setMeta = (k, v) => run('meta', 'readwrite', s => s.put(v, k));
+  // 로그아웃: 이 기기의 기프티콘과 기록을 지움(알림 설정은 남김)
+  async function clearAll() {
+    await run('items', 'readwrite', s => s.clear());
+    const keys = await run('meta', 'readonly', s => s.getAllKeys());
+    await run('meta', 'readwrite', s => { for (const k of keys) if (k !== 'settings') s.delete(k); });
+  }
 
   async function getSettings() {
     return Object.assign({}, DEFAULT_SETTINGS, (await getMeta('settings')) || {});
@@ -89,5 +95,5 @@ const GB = (() => {
     return count;
   }
 
-  return { allItems, putItem, delItem, getMeta, setMeta, getSettings, todayStr, daysLeft, label, checkAndNotify, pad };
+  return { allItems, putItem, delItem, getMeta, setMeta, clearAll, getSettings, todayStr, daysLeft, label, checkAndNotify, pad };
 })();
