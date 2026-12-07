@@ -250,16 +250,34 @@ function showTab(t) {
 $('nav.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
 
 /* ───────── 캘린더 ───────── */
+// 달별 색: ta 제목·포인트, tb 보조색, tod 오늘 칸, bg 바탕, msoft 빈칸 무늬, mgrid 칸 선, st 스티커, nt 아래 문구 끝
+const snow = (c = '#ffffffcc') => `radial-gradient(${c} 1.4px,#0000 2px) 0 0/24px 24px,radial-gradient(${c} 1px,#0000 1.6px) 12px 12px/24px 24px`;
+const MONTH_THEME = [
+  { ta: '#3B8BC2', tb: '#86BEDF', tod: '#E1F1FB', bg: `${snow('#fff')},linear-gradient(160deg,#CFE8F7,#F4FAFE 55%,#BFDDF2)`, msoft: '#E3F1FA', mgrid: '#D3E6F2', st: '⛄', nt: '❄️' }, // 1월 겨울: 흰색·하늘색
+  { ta: '#C2456A', tb: '#8A5A44', tod: '#FBE3EA', bg: 'radial-gradient(#ffffff99 1.5px,#0000 2px) 0 0/20px 20px,linear-gradient(160deg,#F7CFDA,#FCEFF2 55%,#E9C9B8)', msoft: '#F8E1E7', mgrid: '#EFD3DA', st: '🍫', nt: '💗' }, // 2월 발렌타인: 분홍·초콜릿
+  { ta: '#5E9636', tb: '#D0A21E', tod: '#EAF5DA', bg: 'linear-gradient(160deg,#E2F2C9,#FFFBE6 55%,#FFF0B3)', msoft: '#EEF6DF', mgrid: '#DEEBC9', st: '🌱', nt: '🌼' }, // 3월 새싹: 연두·노랑
+  { ta: '#D86F96', tb: '#7FA86A', tod: '#FDE6EE', bg: 'radial-gradient(#ffffffd9 2px,#0000 2.6px) 0 0/22px 22px,linear-gradient(160deg,#FAD3E0,#FFF7FA 55%,#F7DDE6)', msoft: '#FCE8EF', mgrid: '#F3D6E0', st: '🌸', nt: '🌸' }, // 4월 벚꽃: 연분홍·흰색
+  { ta: '#3E8B57', tb: '#D9534F', tod: '#E2F2E6', bg: 'linear-gradient(160deg,#D3EDD5,#FBFFF7 55%,#FBD9D5)', msoft: '#E5F3E7', mgrid: '#D3E8D7', st: '💐', nt: '🌿' }, // 5월 가정의 달: 초록·카네이션
+  { ta: '#6B62B8', tb: '#3E9C9C', tod: '#ECE9FA', bg: 'linear-gradient(160deg,#DED9F6,#F6F5FF 55%,#CBEDEC)', msoft: '#ECEAF9', mgrid: '#DCD9F0', st: '☂️', nt: '💜' }, // 6월 장마·수국: 보라·청록
+  { ta: '#1F7EC0', tb: '#E3A400', tod: '#DDF0FB', bg: 'repeating-linear-gradient(170deg,#0000 0 18px,#ffffff59 18px 22px),linear-gradient(160deg,#BFE5F8,#F2FBFF 55%,#FFF0B8)', msoft: '#E0F1FA', mgrid: '#CFE5F2', st: '🏖️', nt: '🌊' }, // 7월 바다: 파랑·노랑
+  { ta: '#DD4646', tb: '#3E9A4A', tod: '#FFE3DF', bg: 'linear-gradient(160deg,#FFD3CC,#FFF8F5 55%,#CDEBC0)', msoft: '#FDE5E1', mgrid: '#F2D3CE', st: '🍉', nt: '☀️' }, // 8월 한여름: 수박 빨강·초록
+  { ta: '#C27A2A', tb: '#8A6DB8', tod: '#FCEBD6', bg: 'linear-gradient(160deg,#FBE2C2,#FFFAF2 55%,#E2DBF3)', msoft: '#FBEEDD', mgrid: '#EEDDC6', st: '🌕', nt: '🌾' }, // 9월 한가위: 달빛 노랑·코스모스 보라
+  { ta: '#C8531D', tb: '#7A5230', tod: '#FBE3D1', bg: 'linear-gradient(160deg,#F7CFA8,#FFF6EC 55%,#EBD5B8)', msoft: '#FAE6D4', mgrid: '#EDD4BE', st: '🍁', nt: '🎃' }, // 10월 단풍: 주황·갈색
+  { ta: '#8A5A3B', tb: '#B5871B', tod: '#F3E7DA', bg: 'repeating-linear-gradient(45deg,#0000 0 12px,#ffffff40 12px 14px),linear-gradient(160deg,#E6D3BD,#FBF6EE 55%,#EEDFB8)', msoft: '#F2E7DA', mgrid: '#E4D6C5', st: '🍂', nt: '🧣' }, // 11월 늦가을: 갈색·머스터드
+  null, // 12월: 크리스마스 테마(.xmas)
+];
 function renderCal() {
   const m = state.month;
   const y = m.getFullYear(), mo = m.getMonth();
   const EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   $('#calTitle').textContent = EN[mo];
   $('#calSub').textContent = `${y}년 ${mo + 1}월`;
-  // 12월은 크리스마스 테마 (빨강·초록, 눈송이, 트리)
-  const xmas = mo === 11;
-  $('.board').classList.toggle('xmas', xmas);
-  $('.board .sticker').textContent = xmas ? '🎄' : '🎁';
+  // 달마다 다른 색 조합. 12월은 크리스마스 테마(빨강·초록, 눈송이)
+  const xmas = mo === 11, th = MONTH_THEME[mo], board = $('.board');
+  board.classList.toggle('xmas', xmas);
+  board.classList.toggle('th', !!th);
+  for (const k of ['ta', 'tb', 'tod', 'bg', 'msoft', 'mgrid']) board.style.setProperty('--' + k, th ? th[k] : '');
+  $('.board .sticker').textContent = xmas ? '🎄' : th ? th.st : '🎁';
   const first = new Date(y, mo, 1).getDay();
   const days = new Date(y, mo + 1, 0).getDate();
   const today = GB.todayStr();
@@ -285,7 +303,7 @@ function renderCal() {
   const tail = (7 - (first + days) % 7) % 7;
   for (let i = 0; i < tail; i++) h += `<div class="x p${i % 4}"></div>`;
   const cnt = state.items.filter(it => it.expiry && it.expiry.startsWith(`${y}-${GB.pad(mo + 1)}`) && ddInfo(it).cls !== 'off').length;
-  $('#calNote').textContent = (cnt ? `이번 달 챙길 기프티콘 ${cnt}개 ` : '이번 달은 마감되는 기프티콘이 없어요 ') + (xmas ? '🎄' : '♡');
+  $('#calNote').textContent = (cnt ? `이번 달 챙길 기프티콘 ${cnt}개 ` : '이번 달은 마감되는 기프티콘이 없어요 ') + (xmas ? '🎄' : th ? th.nt : '♡');
   $('#cal').innerHTML = h;
 
   // 선택한 날짜, 없으면 이번 달 만료 목록
@@ -970,7 +988,7 @@ async function renderFamily() {
     $('#fdList').innerHTML = state.folders.length ? state.folders.map(f => {
       const its = inFolder(f.code), act = its.filter(i => status(i) === 'active');
       const soon = act.filter(i => GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7).length;
-      return `<button class="fdcard" data-code="${f.code}"><span class="ic">📁</span>
+      return `<button class="fdcard" data-code="${f.code}"><span class="ic"><img src="heart-patch.webp" alt=""></span>
         <span class="x"><b>${esc(f.name)}</b><small>${(f.members || []).map(m => esc(m.nick)).join(', ')} · ${(f.members || []).length}명${soon ? ` · <b style="display:inline;color:var(--red)">곧 만료 ${soon}</b>` : ''}</small></span>
         <span class="n">${act.length}</span></button>`;
     }).join('') : '<div class="empty" style="padding:20px 12px"><img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 공유서랍이 없어요</b><br>아래에서 공유서랍을 만들고<br>함께 쓸 사람을 초대해 보세요.</p></div>';
@@ -1059,7 +1077,7 @@ $('#famJoin').onclick = async () => {
   try {
     const f = await FAM.join(code, nick);
     $('#famCode').value = '';
-    toast(`'${f.name}' 공유서랍에 들어왔어요 📁`);
+    toast(`'${f.name}' 공유서랍에 들어왔어요 💝`);
     await syncNow();
     state.folders = await FAM.list();
     openFolder(f.code);
@@ -1084,7 +1102,7 @@ function openFolderSheet(it) {
   folderTarget = it;
   const opts = [{ code: '', name: '넣지 않기 (나만 보기)' }, ...state.folders];
   $('#folderChoices').innerHTML = opts.map(f => `<label><input type="radio" name="fdc" value="${f.code}" ${(it.folder || '') === f.code ? 'checked' : ''}>
-    <span class="t">${f.code ? '📁' : '🔒'}</span><span class="x"><b>${esc(f.name)}</b>${f.code ? `<small>${(f.members || []).map(m => esc(m.nick)).join(', ')}</small>` : ''}</span></label>`).join('');
+    <span class="t">${f.code ? '💝' : '🔒'}</span><span class="x"><b>${esc(f.name)}</b>${f.code ? `<small>${(f.members || []).map(m => esc(m.nick)).join(', ')}</small>` : ''}</span></label>`).join('');
   $('#folderSheet').showModal();
 }
 $('#folderCancel').onclick = () => $('#folderSheet').close();
@@ -1096,7 +1114,7 @@ $('#folderSave').onclick = async () => {
   const before = it.folder;
   await setFolder(it, v);
   $('#folderSheet').close();
-  toast(v ? `${folderName(v)} 공유서랍에 넣었어요 📁` : before ? '공유서랍에서 뺐어요' : '바뀐 게 없어요');
+  toast(v ? `${folderName(v)} 공유서랍에 넣었어요 💝` : before ? '공유서랍에서 뺐어요' : '바뀐 게 없어요');
   if (state.items.some(i => i.id === it.id)) openDetail(it.id); else $('#detDlg').close();
 };
 
