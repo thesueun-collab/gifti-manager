@@ -585,10 +585,10 @@ function addFiles(files) {
 }
 function nextInQueue() {
   const f = queue.shift();
-  if (f) openEdit(null, f);
+  if (f) toStored(f).then(st => openEdit(null, st, f));
 }
 
-function openEdit(item, file) {
+function openEdit(item, file, original) {
   editing = item ? { ...item } : { id: uid(), createdAt: Date.now(), used: false, image: file || null };
   const isNew = !item;
   $('#editTitle').textContent = isNew ? (queue.length ? `기프티콘 등록 (남은 사진 ${queue.length}장)` : '기프티콘 등록') : '기프티콘 수정';
@@ -614,7 +614,7 @@ function openEdit(item, file) {
   const msg = $('#ocrMsg'); msg.className = 'ocr'; msg.textContent = '';
   $('#editDlg').showModal();
   $('#editDlg .body').scrollTop = 0;
-  if (isNew && file) runOCR(file);
+  if (isNew && file) runOCR(original || file);
 }
 function closeEdit() {
   ocrToken++;
@@ -682,7 +682,25 @@ function getWorker() {
   }
   return workerP;
 }
-async function shrink(file, maxW = 1400) {
+// 이미지 크기: 저장용은 폭 720px로 선명하게, 글자 인식용은 폭 420px로 가볍게
+const STORE_W = 720, OCR_W = 420, OCR_RETRY_W = 1000;
+// 저장용: 폭 720px보다 크면 줄여서 JPEG(고화질)로. 작으면 그대로 (키우지 않음)
+async function toStored(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    if (bmp.width <= STORE_W) return file;
+    const r = STORE_W / bmp.width;
+    const c = document.createElement('canvas');
+    c.width = STORE_W; c.height = Math.round(bmp.height * r);
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(bmp, 0, 0, c.width, c.height);
+    const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
+    return out && out.size < file.size ? out : file;
+  } catch (e) { return file; }
+}
+async function shrink(file, maxW = OCR_W) {
   // 글자 인식이 잘 되게: 작은 캡처는 키우고, 흑백으로 바꾼 뒤 대비를 올림
   const bmp = await createImageBitmap(file);
   const r = Math.min(maxW / bmp.width, 2.5);
@@ -705,16 +723,28 @@ async function shrink(file, maxW = 1400) {
   } catch (e) { /* 그대로 사용 */ }
   return c;
 }
+// 420px로 빠르게 읽고, 빠진 게 있으면 1000px로 한 번 더 읽어서 빈 칸만 채움
+async function readGifticon(file, onRetry) {
+  const w = await getWorker();
+  const read = async width => { const { data } = await w.recognize(await shrink(file, width)); return parseGifticon(data.text, data.lines); };
+  let r = await read(OCR_W);
+  if (!r.expiry || !r.brand || !r.name || !findBrand(r.brand) || (r.amountHint && !r.face)) {
+    if (onRetry) onRetry();
+    const r2 = await read(OCR_RETRY_W);
+    // 두 번째(더 큰 이미지)가 찾은 브랜드·금액이 더 믿을 만함, 나머지는 처음 값 우선
+    const keep = Object.fromEntries(Object.entries(r).filter(([k, v]) => v && !((k === 'brand' && findBrand(r2.brand) && !findBrand(r.brand)) || (k === 'name' && r2.name && !findBrand(r.brand)))));
+    r = { ...r2, ...keep, retried: true };
+  }
+  return r;
+}
 async function runOCR(file) {
   const token = ++ocrToken;
   const msg = $('#ocrMsg');
   msg.textContent = '🔎 사진에서 글자 읽는 중… (처음엔 10초쯤 걸려요)';
   ocrProgress = p => { if (token === ocrToken) msg.textContent = `🔎 사진에서 글자 읽는 중… ${Math.round(p * 100)}%`; };
   try {
-    const [w, canvas] = await Promise.all([getWorker(), shrink(file)]);
-    const { data } = await w.recognize(canvas);
+    const r = await readGifticon(file, () => { if (token === ocrToken) msg.textContent = '🔎 조금 더 자세히 읽는 중…'; });
     if (token !== ocrToken) return;
-    const r = parseGifticon(data.text, data.lines);
     const filled = [];
     if (r.expiry && !$('#fExpiry').value) { $('#fExpiry').value = r.expiry; filled.push('유효기간'); }
     if (r.brand && !$('#fBrand').value) { $('#fBrand').value = r.brand; filled.push('브랜드'); }
@@ -797,6 +827,7 @@ function parseGifticon(raw, ocrLines) {
   if (/연장/.test(flat) || /카카오톡선물|kakaotalk|선물하기/i.test(flat)) res.extendable = true;
   // 금액권: '금액권/상품권/잔액' 글자가 있으면 가장 큰 'OO,000원' 또는 'O만원'을 처음 금액으로
   if (/금액권|상품권|기프트카드|잔액|모바일금액/.test(flat)) {
+    res.amountHint = true;
     const amts = [];
     for (const m of flat.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,7})원/g)) amts.push(toNum(m[1]));
     for (const m of flat.matchAll(/(\d{1,3})만원/g)) amts.push(+m[1] * 10000);
@@ -851,6 +882,7 @@ function parseGifticon(raw, ocrLines) {
   // 굵은 영문을 숫자로 잘못 읽는 흔한 경우 바로잡기: (106) → (ICE), (H0T) → (HOT)
   if (name) name = name.replace(/\(\s*[1Il|]\s*[0OoCc]\s*[6EeGg]\s*\)/g, '(ICE)').replace(/\(\s*[Hh]\s*[0Oo]\s*[Tt7]\s*\)/g, '(HOT)')
     .replace(/^\s*[1Il|][0OoCc][6Ee](?=[가-힣])/, 'ICE ');
+  if (name) name = name.replace(/^[^\p{L}\p{N}(\[【]+/u, '').replace(/\s*[ᅮㅜ]$/, ' T').replace(/[\u1100-\u11FF\u3131-\u318E](?![가-힣])/g, m => (m === 'ᅮ' || m === 'ㅜ' ? 'T' : '')).trim();
   if (name) res.name = stripBrand(name);
   return res;
 }

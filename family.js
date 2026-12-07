@@ -94,18 +94,18 @@ const FAM = (() => {
     await GB.setMeta('famPending', p);
   }
 
-  // 사진은 가볍게 줄여서 올림 (긴 쪽 1200px, JPEG)
+  // 사진은 저장용과 같은 폭 720px로 올림 (JPEG)
   async function toData(blob) {
     if (!blob) return null;
     try {
       const bmp = await createImageBitmap(blob);
-      const r = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+      const r = Math.min(1, 720 / bmp.width);
       const c = document.createElement('canvas');
       c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
       const x = c.getContext('2d');
       x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
       x.drawImage(bmp, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.85);
+      return c.toDataURL('image/jpeg', 0.9);
     } catch (e) {
       return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
     }

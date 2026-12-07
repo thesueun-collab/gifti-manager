@@ -18,10 +18,8 @@ const NM = path.join(__dirname, 'node_modules');
     const b64 = fs.readFileSync(f).toString('base64');
     const out = await page.evaluate(async b64 => {
       const blob = await (await fetch('data:image/jpeg;base64,' + b64)).blob();
-      const [w, cv] = await Promise.all([getWorker(), shrink(blob)]);
-      const { data } = await w.recognize(cv);
-      const r = parseGifticon(data.text, data.lines);
-      return { r: { ...r, cat: guessCat(r.brand, r.name) }, lines: data.lines.map(l => `${Math.round(l.confidence)} h${l.bbox.y1 - l.bbox.y0} y${l.bbox.y0} | ${l.text.trim()}`) };
+      const t0 = performance.now(); const r = await readGifticon(blob);
+      return { r: { ...r, cat: guessCat(r.brand, r.name), ms: Math.round(performance.now() - t0) }, lines: [] };
     }, b64);
     console.log('==', f, JSON.stringify(out.r)); if (process.env.V) console.log(out.lines.join('\n'));
   }
