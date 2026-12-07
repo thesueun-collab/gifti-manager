@@ -325,7 +325,7 @@ function openUseView(its, start = 0) {
     <div class="uv-stage">
       <img class="uv-img" alt="">
       <div class="uv-noimg"></div>
-      <div class="uv-stamp" aria-hidden="true"><span>사용 완료</span></div>
+      <div class="uv-stamp" aria-hidden="true"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="uvPeel" x1="0.65" y1="0.70" x2="0.53" y2="0.54"><stop offset="0" stop-color="#C9D2C6"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#F1F4EF"/></linearGradient><filter id="uvSh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="-2" dy="-2" stdDeviation="2.5" flood-opacity=".28"/></filter></defs><polygon points="100.0,10.0 127.0,62.8 185.6,72.2 143.7,114.2 146.0,128.4 112.8,152.5 100.0,146.0 47.1,172.8 56.3,114.2 14.4,72.2 73.0,62.8" fill="#6DBE7F" stroke="#6DBE7F" stroke-width="14" stroke-linejoin="round"/><path d="M146.0,128.4 Q129.9,116.2 105.9,108.1 Q107.3,134.3 112.8,152.5 Z" fill="url(#uvPeel)" stroke="#fff" stroke-width="5" stroke-linejoin="round" filter="url(#uvSh)"/></svg><span>사용<br>완료</span></div>
     </div>
     <div class="uv-bottom">
       <p class="uv-code"></p>

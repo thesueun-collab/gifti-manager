@@ -116,11 +116,13 @@ header h1 .logo{width:36px;height:36px;object-fit:contain;vertical-align:-8px;ma
 .uv-img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
 .uv-noimg{display:grid;place-items:center;align-content:center;gap:10px;font-size:5rem;width:100%;height:100%;background:#fff}
 .uv-noimg small{font-size:.9rem;color:#56636B}
-.uv-stamp{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
-.uv-stamp span{transform:rotate(-14deg);border:5px solid #D63B3B;color:#D63B3B;font-size:2.4rem;font-weight:900;letter-spacing:.08em;padding:6px 18px;background:#ffffffcc;box-shadow:0 0 0 3px #fff inset}
-.useview.used .uv-stamp{display:flex;animation:stamp .25s ease-out}
-.useview.used .uv-img,.useview.used .uv-noimg{opacity:.35}
-@keyframes stamp{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+/* 사용 완료: 오른쪽 아래가 살짝 벗겨진 초록 별 스티커 */
+.uv-stamp{position:absolute;top:6%;right:4%;width:min(52vw,46vh,250px);aspect-ratio:1;display:none;pointer-events:none;filter:drop-shadow(0 3px 6px #0003)}
+.uv-stamp svg{position:absolute;inset:0;width:100%;height:100%}
+.uv-stamp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 20% 22% 0;text-align:center;color:#fff;font-weight:900;font-size:min(7.4vw,7.4vh,2.15rem);line-height:1.08;letter-spacing:.02em;transform:rotate(-12deg);text-shadow:0 1px 2px #0002}
+.useview.used .uv-stamp{display:block;animation:stamp .3s cubic-bezier(.2,1.4,.5,1)}
+.useview.used .uv-img,.useview.used .uv-noimg{opacity:.45}
+@keyframes stamp{from{transform:scale(1.5) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
 /* 아래 버튼 칸 */
 .uv-bottom{flex:none;background:#fff;border-top:1px solid #E3E8C4;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
 .uv-code{margin:0 0 6px;text-align:center;font-size:1.2rem;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums}
