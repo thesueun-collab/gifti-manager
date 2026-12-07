@@ -135,7 +135,7 @@ async function syncNow(quiet = true) {
     const changed = await FAM.sync();
     state.folders = await FAM.list();
     if (changed) { state.items = await GB.allItems(); render(); if (state.tab === 'cal') renderCal(); }
-    if (!quiet) toast(changed ? '가족 보관함과 맞췄어요' : '이미 최신이에요');
+    if (!quiet) toast(changed ? '새로 고쳤어요' : '이미 최신이에요');
     if (state.tab === 'fam') renderFamily();
   } catch (e) { if (!quiet) toast('지금은 연결이 안 돼요. 나중에 다시 맞출게요'); }
   finally { syncing = false; }
@@ -975,7 +975,7 @@ async function renderFamily() {
   $('#fdTitle').textContent = f.name;
   $('#fdSub').textContent = `${(f.members || []).length}명이 같이 써요 · 사용 가능 ${inFolder(f.code).filter(i => status(i) === 'active').length}개`;
   $('#famCodeShow').textContent = FAM.fmtCode(f.code);
-  $('#famMembers').innerHTML = (f.members || []).map(m => `<span>${esc(m.nick)}${m.id === me ? ' (나)' : ''}</span>`).join('');
+  $('#famMembers').innerHTML = (f.members || []).map(m => (m.id === me ? `<span class="me" title="눌러서 내 이름 바꾸기">${esc(m.nick)} (나) ✏️</span>` : `<span>${esc(m.nick)}</span>`)).join('');
   renderFamList();
 }
 async function renderFamList() {
@@ -1033,7 +1033,7 @@ $('#nickSave').onclick = async () => {
     toast(`이제 '${nick}'(으)로 보여요`);
   } catch (e) { famErr(e); }
 };
-$('#famNickEdit').onclick = () => state.folder && askNick(state.folder, false);
+$('#famMembers').addEventListener('click', e => { if (e.target.closest('.me') && state.folder) askNick(state.folder, false); });
 $('#famCreate').onclick = async () => {
   const nick = await tempNick();
   const name = $('#famName').value.trim();
@@ -1128,7 +1128,7 @@ $('#pickSave').onclick = async () => {
   toast(add || del ? [add && `${add}개 넣었어요`, del && `${del}개 뺐어요`].filter(Boolean).join(' · ') : '바뀐 게 없어요');
   renderFamily();
 };
-$('#famSync').onclick = () => syncNow(false);
+$('#famSync').onclick = async () => { const b = $('#famSync'); b.classList.add('spin'); try { await syncNow(false); } finally { b.classList.remove('spin'); } };
 $('#famCopy').onclick = async () => {
   const code = FAM.fmtCode(state.folder || '');
   try { await navigator.clipboard.writeText(code); toast('초대 코드를 복사했어요 📋'); }

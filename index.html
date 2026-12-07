@@ -96,11 +96,24 @@ header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글�
 #famSeg{margin:4px 0 10px}
 /* 가족 공유 */
 .row2{display:flex;gap:8px}.row2 .f{flex:1;min-width:0}.row2 .btn{flex:none}
-.famcode{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.famcode .sm{margin-left:auto;padding:6px 12px;min-height:0;font-size:.85rem}
+.famcode{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+.famcode .sm{height:34px;padding:0 12px;min-height:0;font-size:.85rem}
+@media (max-width:380px){.famcode .lb{display:none}} /* 좁은 화면: 코드·복사·새로고침을 한 줄에 */
+.famcode #famCopy{margin-left:auto}
+.famcode .icon{padding:0 9px;display:inline-grid;place-items:center}
+.famcode .icon.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fammem .me{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+/* 픽셀 버튼 (갈무리11 굵게) */
+@font-face{font-family:"Galmuri11";font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
+.pxrow{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:16px 0 6px}
+.px{font-family:"Galmuri11",sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;color:#fff;background:#7E9F58;border:0;border-radius:0;padding:10px 14px 11px;margin:4px;cursor:pointer;
+  text-shadow:2px 2px 0 #55733A;
+  box-shadow:inset 0 4px 0 #A9CE7E,inset 0 -4px 0 #5D7D3F,0 -4px 0 #3E3B4F,0 4px 0 #3E3B4F,-4px 0 0 #3E3B4F,4px 0 0 #3E3B4F}
+.px:active{transform:translateY(2px);box-shadow:inset 0 4px 0 #5D7D3F,0 -4px 0 #3E3B4F,0 4px 0 #3E3B4F,-4px 0 0 #3E3B4F,4px 0 0 #3E3B4F}
 .btns.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px} /* 버튼 네 개를 같은 크기·간격으로 */
 .btns.grid2 .btn{width:100%;margin:0}
-.famcode b{font-size:1.15rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--text)}
+.famcode b{font-size:1.02rem;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--text)}
 .fammem span{display:inline-block;background:var(--soft);color:var(--text);border-radius:0;padding:2px 10px;margin:2px 4px 2px 0;font-size:.85rem}
 .gc .fam{position:absolute;top:8px;right:8px;background:var(--paper,#fff);border-radius:0;padding:1px 7px;font-size:.75rem;box-shadow:0 1px 4px #0003;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .picklist{max-height:55vh;overflow:auto;margin:6px 0 10px}
@@ -321,15 +334,13 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <p id="fdSub"></p>
       </div>
       <div class="card">
-        <p class="famcode">초대 코드 <b id="famCodeShow"></b><button class="btn sm" id="famCopy" type="button">📋 복사</button></p>
+        <p class="famcode"><span class="lb">초대 코드</span> <b id="famCodeShow"></b><button class="btn sm" id="famCopy" type="button">📋 복사</button><button class="btn sm icon" id="famSync" type="button" aria-label="새로고침" title="새로고침"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/><path d="M20 3v6h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></button></p>
         <p id="famMembers" class="fammem"></p>
-        <div class="btns grid2" style="margin-top:8px">
-          <button class="btn pri" id="famInvite">초대하기</button>
-          <button class="btn" id="famSync">지금 맞추기</button>
-          <button class="btn" id="famPick">기프티콘 골라 넣기</button>
-          <button class="btn" id="famNickEdit">✏️ 내 이름 바꾸기</button>
+        <div class="pxrow">
+          <button class="px" id="famPick">추가하기</button>
+          <button class="px" id="famInvite">초대하기</button>
+          <button class="px" id="famLeave">나가기</button>
         </div>
-        <div class="btns" style="margin-top:8px"><button class="btn ghost" id="famLeave">이 공유서랍에서 나가기</button></div>
       </div>
       <div class="seg" id="famSeg">
         <button data-ff="active" class="on">사용 가능</button>
