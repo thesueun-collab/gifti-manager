@@ -1323,7 +1323,7 @@ $('#authForm').addEventListener('submit', async e => {
 async function afterLogin() {
   await GB.setMeta('accFirst', true); // 이 기기의 기프티콘을 계정으로 올리고, 계정의 기프티콘을 받아옴
   $('#authPw').value = '';
-  hideAuth();
+  hideAuth(); renderAccount(); // 설정의 계정 칸은 맞추기를 기다리지 않고 바로 바꿈
   toast('로그인했어요. 보관함을 맞추는 중…', 2500);
   try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
   await syncNow();
