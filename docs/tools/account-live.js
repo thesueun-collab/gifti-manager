@@ -33,7 +33,7 @@ const login = async (p, pw) => { await p.click('#authSeg [data-mode=in]'); await
   ok('A: signed up', !(await A.isVisible('#authView')), await A.textContent('#authMsg'));
   await A.click('nav.tabs [data-tab=set]'); await A.waitForTimeout(300);
   ok('A: settings shows email', (await A.textContent('#accEmail')).includes(EMAIL));
-  await A.screenshot({ path: 'live-settings.png' });
+  await A.screenshot({ path: require('os').tmpdir() + '/live-settings.png' });
 
   const B = await open(b, 'B');
   await B.fill('#authEmail', EMAIL); await B.fill('#authPw', 'other123'); await B.click('#authGo'); await B.waitForTimeout(3000);
