@@ -325,7 +325,7 @@ function openUseView(its, start = 0) {
     <div class="uv-stage">
       <img class="uv-img" alt="">
       <div class="uv-noimg"></div>
-      <div class="uv-stamp" aria-hidden="true"><svg viewBox="0 0 200 200" aria-hidden="true"><polygon points="100.0,4.0 123.5,67.6 191.3,70.3 138.0,112.4 156.4,177.7 100.0,140.0 43.6,177.7 62.0,112.4 8.7,70.3 76.5,67.6" fill="#1A4862" stroke="#fff" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="10"/></svg><span>사용<br>완료</span></div>
+      <div class="uv-stamp" aria-hidden="true"><img src="star-patch.webp" alt=""><span>사용<br>완료</span></div>
     </div>
     <div class="uv-bottom">
       <p class="uv-code"></p>
