@@ -201,7 +201,7 @@ function render() {
 
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('.gc');
-  if (b) openDetail(b.dataset.id);
+  if (b) openFromGrid('#grid', b.dataset.id);
 });
 function matchStatus(i) {
   const st = status(i);
@@ -301,64 +301,128 @@ $('#cal').addEventListener('click', e => {
   const its = state.items.filter(it => it.expiry === b.dataset.day);
   state.selDay = its.length ? b.dataset.day : (state.selDay === b.dataset.day ? null : b.dataset.day);
   renderCal();
-  if (its.length) openUseView(its); // 기프티콘이 있는 날은 바로 크게 띄워서 매장에서 보여주기
+  // 기프티콘이 있는 날은 바로 크게 띄워서 매장에서 보여주기 (쓸 수 있는 것 먼저)
+  const rk = it => (it.used ? 2 : GB.daysLeft(it.expiry) < 0 ? 1 : 0);
+  if (its.length) openUseView(its.slice().sort((a, b) => rk(a) - rk(b)));
 });
 
-/* ───────── 바로 쓰기 화면 (크게 띄우기) ───────── */
+/* ───────── 크게 보기 (계산대 모드) ─────────
+   흰 바탕에 바코드·QR을 크게. 이미지 칸과 아래 버튼 칸을 위아래로 나눠서 버튼이 바코드를 절대 가리지 않음.
+   X 나가기 · 사용완료 토글(도장) · 이전/다음 · '사용완료하고 다음' 한 번에 → 창을 닫지 않고 여러 장 연속 사용 */
 let wakeLock = null;
-function openUseView(its) {
-  const rank = it => (it.used ? 2 : GB.daysLeft(it.expiry) < 0 ? 1 : 0);
-  its = its.slice().sort((a, b) => rank(a) - rank(b) || (imgURL(b) ? 1 : 0) - (imgURL(a) ? 1 : 0));
+function openUseView(its, start = 0) {
+  its = its.filter(Boolean);
+  if (!its.length) return;
+  let i = Math.max(0, Math.min(start, its.length - 1));
   const v = document.createElement('div');
   v.className = 'useview';
-  v.innerHTML = `<div class="uv-top"><span class="uv-cnt">${its.length > 1 ? `1 / ${its.length}` : ''}</span><button class="uv-x" aria-label="닫기">닫기 ✕</button></div>
-    <div class="uv-pages">${its.map(it => {
-      const u = imgURL(it), dd = ddInfo(it);
-      return `<section class="uv-page" data-id="${it.id}">
-        <div class="uv-head"><b>${esc(GB.label(it))}</b><span class="uv-dd ${dd.cls}">${dd.txt}</span></div>
-        ${it.isAmount ? `<p class="uv-amt">남은 금액 <b>${won(it.balance)}</b></p>` : ''}
-        ${u ? `<img src="${u}" alt="${esc(GB.label(it))} 기프티콘">` : `<div class="uv-noimg">${catEmoji(it)}<small>저장된 사진이 없어요</small></div>`}
-        ${it.code ? `<p class="uv-code">${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</p>` : ''}
-        <p class="uv-tip">☀️ 화면 밝기를 올리고 바코드를 보여주세요</p>
-        <div class="uv-btns">
-          ${it.used ? '' : it.isAmount ? '<button class="btn pri" data-act="spend">💳 쓴 금액 입력</button>' : '<button class="btn pri" data-act="used">✅ 사용 완료</button>'}
-          <button class="btn" data-act="detail">상세 보기</button>
-        </div></section>`;
-    }).join('')}</div>`;
+  v.innerHTML = `
+    <div class="uv-top">
+      <button class="uv-x" data-act="close" aria-label="나가기">✕</button>
+      <div class="uv-title"><b class="uv-name"></b><span class="uv-sub"></span></div>
+      <span class="uv-cnt"></span>
+    </div>
+    <div class="uv-stage">
+      <img class="uv-img" alt="">
+      <div class="uv-noimg"></div>
+      <div class="uv-stamp" aria-hidden="true"><span>사용 완료</span></div>
+    </div>
+    <div class="uv-bottom">
+      <p class="uv-code"></p>
+      <div class="uv-row">
+        <button class="uv-nav" data-act="prev" aria-label="이전 장">‹ 이전</button>
+        <button class="uv-toggle" data-act="toggle"></button>
+        <button class="uv-nav" data-act="next" aria-label="다음 장">다음 ›</button>
+      </div>
+      <button class="uv-go" data-act="usenext"></button>
+      <div class="uv-links"><button data-act="detail">상세 보기</button><button data-act="spend" class="uv-spend">💳 쓴 금액 입력</button></div>
+    </div>`;
   document.body.appendChild(v);
   document.body.style.overflow = 'hidden';
+  const $v = sel => v.querySelector(sel);
+
+  function show() {
+    const it = its[i], u = imgURL(it), dd = ddInfo(it);
+    $v('.uv-name').textContent = GB.label(it);
+    $v('.uv-sub').innerHTML = `<i class="uv-dd ${dd.cls}">${dd.txt}</i>${it.isAmount ? ` 남은 금액 <b>${won(it.balance)}</b>` : ''}${it.folder ? ` · 📁 ${esc(folderName(it.folder))}` : ''}`;
+    $v('.uv-cnt').textContent = its.length > 1 ? `${i + 1}/${its.length}` : '';
+    const img = $v('.uv-img');
+    if (u) { img.src = u; img.hidden = false; $v('.uv-noimg').hidden = true; }
+    else { img.hidden = true; img.removeAttribute('src'); $v('.uv-noimg').hidden = false; $v('.uv-noimg').innerHTML = `${catEmoji(it)}<small>저장된 사진이 없어요${it.code ? ' · 아래 번호를 보여주세요' : ''}</small>`; }
+    $v('.uv-code').textContent = it.code ? it.code.replace(/(\d{4})(?=\d)/g, '$1 ') : '';
+    $v('.uv-code').hidden = !it.code;
+    v.classList.toggle('used', !!it.used);
+    $v('.uv-toggle').textContent = it.used ? '↩ 사용 취소' : '✓ 사용 완료';
+    $v('.uv-toggle').classList.toggle('on', !!it.used);
+    $v('[data-act=prev]').disabled = i === 0;
+    $v('[data-act=next]').disabled = i === its.length - 1;
+    const last = i === its.length - 1;
+    $v('.uv-go').textContent = it.used ? (last ? '나가기' : '다음 장 ›') : (last ? '✓ 사용 완료하고 끝내기' : '✓ 사용 완료하고 바로 다음 ›');
+    $v('.uv-spend').hidden = !(it.isAmount && !it.used);
+  }
+  async function setUsed(it, on) {
+    it.used = on; it.usedAt = on ? GB.todayStr() : null;
+    // 금액권을 다 쓴 걸로 하면 남은 금액을 0으로, 취소하면 방금 쓴 기록을 되돌림
+    if (on && it.isAmount && it.balance > 0) { it.uses = [...(it.uses || []), { date: GB.todayStr(), used: it.balance, left: 0, all: true }]; it.balance = 0; }
+    if (!on && it.isAmount) { const u = (it.uses || []).slice(-1)[0]; if (u && u.all) { it.balance = u.used; it.uses = it.uses.slice(0, -1); } }
+    await saveItem(it);
+    state.items = await GB.allItems();
+    its[i] = state.items.find(x => x.id === it.id) || it;
+  }
+  const go = d => { const n = i + d; if (n < 0 || n >= its.length) return; i = n; show(); };
+
   const close = () => {
     v.remove(); document.body.style.overflow = '';
     if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     window.removeEventListener('popstate', onPop);
+    render();
   };
   const onPop = () => close();
   history.pushState({ uv: 1 }, ''); // 휴대폰 뒤로가기로 닫기
   window.addEventListener('popstate', onPop);
   const shut = () => { if (history.state && history.state.uv) history.back(); else close(); };
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => (wakeLock = l)).catch(() => {}); } catch (e) { /* 미지원 */ }
-  const pages = v.querySelector('.uv-pages');
-  pages.addEventListener('scroll', () => {
-    const i = Math.round(pages.scrollLeft / pages.clientWidth);
-    if (its.length > 1) v.querySelector('.uv-cnt').textContent = `${i + 1} / ${its.length}`;
-  }, { passive: true });
+
   v.addEventListener('click', async e => {
-    if (e.target.closest('.uv-x')) return shut();
     const btn = e.target.closest('[data-act]');
-    if (!btn) return;
-    const it = state.items.find(i => i.id === btn.closest('.uv-page').dataset.id);
-    if (btn.dataset.act === 'used') {
-      it.used = true; it.usedAt = GB.todayStr();
-      await saveItem(it);
-      shut(); toast('사용 완료로 옮겼어요 🎉'); reload();
-    } else {
+    if (!btn || btn.disabled) return;
+    const it = its[i], act = btn.dataset.act;
+    if (act === 'close') return shut();
+    if (act === 'prev') return go(-1);
+    if (act === 'next') return go(1);
+    if (act === 'toggle') {
+      await setUsed(it, !it.used); show();
+      return toast(it.used ? '사용 완료로 바꿨어요' : '사용 완료를 취소했어요', 1200);
+    }
+    if (act === 'usenext') {
+      if (!it.used) { await setUsed(it, true); show(); }
+      if (i === its.length - 1) { toast('모두 끝났어요 🎉', 1500); return setTimeout(shut, 500); }
+      return setTimeout(() => go(1), 350); // 도장을 잠깐 보여주고 넘어감
+    }
+    if (act === 'detail' || act === 'spend') {
       shut();
-      openDetail(it.id);
-      if (btn.dataset.act === 'spend') setTimeout(() => openSpend(it), 50);
+      setTimeout(() => { openDetail(it.id); if (act === 'spend') setTimeout(() => openSpend(state.items.find(x => x.id === it.id)), 50); }, 60);
     }
   });
+  // 옆으로 밀어서 이전/다음
+  let sx = null, sy = 0;
+  const stage = $v('.uv-stage');
+  stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  show();
 }
-$('#dayList').addEventListener('click', e => { const b = e.target.closest('.li'); if (b) openDetail(b.dataset.id); });
+// 화면에 보이는 순서대로 묶어서 크게 보기 (누른 것부터)
+function openFromGrid(gridSel, id) {
+  const ids = [...document.querySelectorAll(`${gridSel} [data-id]`)].map(b => b.dataset.id);
+  const its = ids.map(x => state.items.find(i => i.id === x)).filter(Boolean);
+  openUseView(its, Math.max(0, ids.indexOf(id)));
+}
+
+$('#dayList').addEventListener('click', e => { const b = e.target.closest('.li'); if (b) openFromGrid('#dayList', b.dataset.id); });
 $('#prevM').onclick = () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); state.selDay = null; renderCal(); };
 $('#nextM').onclick = () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); state.selDay = null; renderCal(); };
 $('#icsAll').onclick = () => {
@@ -940,7 +1004,7 @@ $('#famSeg').addEventListener('click', e => {
   document.querySelectorAll('#famSeg button').forEach(x => x.classList.toggle('on', x === b));
   renderFamList();
 });
-$('#famGrid').addEventListener('click', e => { const b = e.target.closest('.gc'); if (b) openDetail(b.dataset.id); });
+$('#famGrid').addEventListener('click', e => { const b = e.target.closest('.gc'); if (b) openFromGrid('#famGrid', b.dataset.id); });
 
 function famErr(e) {
   toast(e.code === 'invalid_code' ? '초대 코드가 맞지 않아요. 다시 확인해 주세요' : '연결이 안 돼요. 인터넷을 확인하고 다시 해주세요', 3000);
