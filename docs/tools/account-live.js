@@ -1,7 +1,8 @@
-// 실제 서버(배포된 사이트 + Supabase)로 하는 계정 시험. 메일이 안 가는 시험용 계정이 미리 있어야 함(HANDOFF 참고)
+// 실제 서버(배포된 사이트 + Supabase)로 하는 계정 시험: 가입부터 계정 삭제까지. 시험 계정은 끝에 지워짐
+// Supabase에서 Confirm email이 꺼져 있어야 함(메일이 나가지 않음)
 // 쓰는 법: node docs/tools/account-live.js
 const { chromium } = require('playwright');
-const EMAIL = 'gm-e2e-test@example.com', PW = 'gmTest!2468', URL = 'https://gifti-manager.vercel.app/';
+const EMAIL = `gm-e2e-${Date.now()}@example.com`, PW = 'gmTest!2468', URL = 'https://gifti-manager.vercel.app/';
 let fails = 0; const ok = (n, c, x = '') => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', n, x); };
 async function open(b, name) {
   const ctx = await b.newContext({ viewport: { width: 400, height: 860 }, serviceWorkers: 'block' });
@@ -18,25 +19,28 @@ const login = async (p, pw) => { await p.click('#authSeg [data-mode=in]'); await
   const b = await chromium.launch();
   const A = await open(b, 'A');
   ok('A: login screen on first open', await A.isVisible('#authView'));
-  await login(A, 'wrongpass1');
-  ok('A: wrong password message', /맞지 않아요/.test(await A.textContent('#authMsg')), await A.textContent('#authMsg'));
-  await A.fill('#authPw', PW); await A.click('#authGo'); await A.waitForTimeout(4000);
-  ok('A: logged in', !(await A.isVisible('#authView')));
+  // 로그인 없이 쓰다가 설정에서 가입 → 이 기기 기프티콘이 계정으로 올라감
+  await A.click('#authSkip'); await A.waitForTimeout(300);
   await A.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 200; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#1A4862'; g.fillRect(0, 0, 200, 300);
     const img = await new Promise(r => c.toBlob(r));
     const d = new Date(); d.setDate(d.getDate() + 5);
     await saveItem({ id: 'e2e1', brand: '스타벅스', name: '아메리카노', expiry: GB.todayStr(d), image: img });
     await saveItem({ id: 'e2e2', brand: 'CU', name: '상품권', expiry: GB.todayStr(d) });
-    await syncNow();
   });
-  await A.waitForTimeout(2000);
+  await A.click('nav.tabs [data-tab=set]'); await A.click('#accLogin');
+  await A.fill('#authEmail', EMAIL); await A.fill('#authPw', PW); await A.click('#authGo'); await A.waitForTimeout(6000);
+  ok('A: signed up', !(await A.isVisible('#authView')), await A.textContent('#authMsg'));
   await A.click('nav.tabs [data-tab=set]'); await A.waitForTimeout(300);
   ok('A: settings shows email', (await A.textContent('#accEmail')).includes(EMAIL));
   await A.screenshot({ path: 'live-settings.png' });
 
   const B = await open(b, 'B');
-  await login(B, PW);
+  await B.fill('#authEmail', EMAIL); await B.fill('#authPw', 'other123'); await B.click('#authGo'); await B.waitForTimeout(3000);
+  ok('B: existing email signup refused', /이미 가입/.test(await B.textContent('#authMsg')), await B.textContent('#authMsg'));
+  await login(B, 'wrongpass1');
+  ok('B: wrong password message', /맞지 않아요/.test(await B.textContent('#authMsg')), await B.textContent('#authMsg'));
+  await B.fill('#authPw', PW); await B.click('#authGo'); await B.waitForTimeout(4000);
   { const v = await until(B, 'e2e1+img,e2e2'); ok('B: same items with photo', v === 'e2e1+img,e2e2', v); }
   await B.evaluate(async () => { const it = (await GB.allItems()).find(i => i.id === 'e2e1'); it.used = true; await saveItem(it); await syncNow(); });
   await B.waitForTimeout(1500);
