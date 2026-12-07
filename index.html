@@ -78,7 +78,9 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:0;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 6px;font-size:1rem}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
-header h1 .logo{width:36px;height:36px;object-fit:contain;vertical-align:-8px;margin-right:6px}
+header h1{display:flex;align-items:center;gap:8px}
+header h1 .logo{flex:none;width:36px;height:36px;object-fit:contain}
+header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글자와 줄 맞춤 */
 /* 공유폴더 탭 */
 .fdlist{display:grid;gap:10px;margin-bottom:12px}
 .fdcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:0;padding:14px}
@@ -244,7 +246,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 <body>
 <header>
   <div class="wrap">
-    <h1><img class="logo" src="logo-mark.png" alt="" width="36" height="36">나만의 기프티콘 매니저<small id="sub">유효기간, 이제 놓치지 마세요</small></h1>
+    <h1><img class="logo" src="logo-mark.png" alt="" width="36" height="36"><span class="ttl">나만의 기프티콘 매니저<small id="sub">유효기간 놓치지 않게 도와줄게요</small></span></h1>
   </div>
 </header>
 
