@@ -90,12 +90,16 @@ header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글�
 .fdcard .n{font-weight:800;color:var(--text);font-size:1.1rem}
 .fdback{border:0;background:none;color:var(--text);font-weight:700;padding:4px 0 8px;font-size:.95rem}
 .picklist label.on{background:var(--soft)}
-.famhero{background:var(--teal);color:var(--lime);border-radius:0;padding:9px 14px 10px;margin:4px 0 12px;width:fit-content;max-width:100%} /* 글자에 딱 맞는 크기 */
+.famhero{background:var(--teal);color:var(--lime);border-radius:0;padding:9px 14px 10px;margin:4px 0 12px} /* 높이만 글자에 맞게 낮춤, 폭은 그대로 */
 .famhero-t{font-size:1.12rem;font-weight:800;line-height:1.3}
 .famhero p{margin:2px 0 0;color:#E9EEC9;font-size:.86rem;line-height:1.4}
 #famSeg{margin:4px 0 10px}
 /* 가족 공유 */
 .row2{display:flex;gap:8px}.row2 .f{flex:1;min-width:0}.row2 .btn{flex:none}
+.famcode{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.famcode .sm{margin-left:auto;padding:6px 12px;min-height:0;font-size:.85rem}
+.btns.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px} /* 버튼 네 개를 같은 크기·간격으로 */
+.btns.grid2 .btn{width:100%;margin:0}
 .famcode b{font-size:1.15rem;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--text)}
 .fammem span{display:inline-block;background:var(--soft);color:var(--text);border-radius:0;padding:2px 10px;margin:2px 4px 2px 0;font-size:.85rem}
 .gc .fam{position:absolute;top:8px;right:8px;background:var(--paper,#fff);border-radius:0;padding:1px 7px;font-size:.75rem;box-shadow:0 1px 4px #0003;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -317,9 +321,9 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <p id="fdSub"></p>
       </div>
       <div class="card">
-        <p class="famcode">초대 코드 <b id="famCodeShow"></b></p>
+        <p class="famcode">초대 코드 <b id="famCodeShow"></b><button class="btn sm" id="famCopy" type="button">📋 복사</button></p>
         <p id="famMembers" class="fammem"></p>
-        <div class="btns" style="margin-top:8px">
+        <div class="btns grid2" style="margin-top:8px">
           <button class="btn pri" id="famInvite">초대하기</button>
           <button class="btn" id="famSync">지금 맞추기</button>
           <button class="btn" id="famPick">기프티콘 골라 넣기</button>

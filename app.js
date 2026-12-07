@@ -1129,6 +1129,15 @@ $('#pickSave').onclick = async () => {
   renderFamily();
 };
 $('#famSync').onclick = () => syncNow(false);
+$('#famCopy').onclick = async () => {
+  const code = FAM.fmtCode(state.folder || '');
+  try { await navigator.clipboard.writeText(code); toast('초대 코드를 복사했어요 📋'); }
+  catch (e) { // 복사가 막힌 브라우저: 코드를 선택해 두기
+    const r = document.createRange(); r.selectNodeContents($('#famCodeShow'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    toast('코드를 길게 눌러 복사해 주세요');
+  }
+};
 $('#famInvite').onclick = async () => {
   const f = folderOf(state.folder); if (!f) return;
   const url = `${location.origin}${location.pathname}?join=${f.code}`;
