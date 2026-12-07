@@ -104,13 +104,17 @@ header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글�
 .famcode .icon.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .fammem .me{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
-/* 픽셀 버튼 (갈무리11 굵게) */
+/* 유리처럼 반짝이는 둥근 버튼 (진한 녹색, 갈무리11 굵게) */
 @font-face{font-family:"Galmuri11";font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
-.pxrow{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:16px 0 6px}
-.px{font-family:"Galmuri11",sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;color:#fff;background:#7E9F58;border:0;border-radius:0;padding:10px 14px 11px;margin:4px;cursor:pointer;
-  text-shadow:2px 2px 0 #55733A;
-  box-shadow:inset 0 4px 0 #A9CE7E,inset 0 -4px 0 #5D7D3F,0 -4px 0 #3E3B4F,0 4px 0 #3E3B4F,-4px 0 0 #3E3B4F,4px 0 0 #3E3B4F}
-.px:active{transform:translateY(2px);box-shadow:inset 0 4px 0 #5D7D3F,0 -4px 0 #3E3B4F,0 4px 0 #3E3B4F,-4px 0 0 #3E3B4F,4px 0 0 #3E3B4F}
+.pxrow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.px{position:relative;overflow:hidden;font-family:"Galmuri11",sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;color:#fff;cursor:pointer;
+  padding:11px 20px;border:1px solid #3F5A2A;border-radius:999px;
+  background:linear-gradient(180deg,#86A862 0%,#5D7D3F 52%,#4C6A31 100%);
+  text-shadow:0 1px 1px #0005;
+  box-shadow:inset 0 1px 0 #ffffff80,inset 0 -3px 6px #0000002e,0 3px 8px #2B3D1A40}
+.px::before{content:"";position:absolute;left:5%;right:5%;top:1px;height:46%;border-radius:999px 999px 50% 50%/999px 999px 60% 60%;background:linear-gradient(180deg,#ffffff4a,#ffffff05);pointer-events:none}
+.px::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 90% at 80% 0%,#ffffff1f,transparent 55%);pointer-events:none}
+.px:active{transform:translateY(1px);background:linear-gradient(180deg,#5D7D3F,#4C6A31);box-shadow:inset 0 2px 6px #0000004d}
 .btns.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px} /* 버튼 네 개를 같은 크기·간격으로 */
 .btns.grid2 .btn{width:100%;margin:0}
 .famcode b{font-size:1.02rem;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--text)}
