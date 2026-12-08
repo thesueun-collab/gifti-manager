@@ -1460,7 +1460,9 @@ function setInstOS(os) {
   $$('#installHelp .inst-steps').forEach(o => { o.hidden = o.dataset.os !== os; });
   $('#instNow').hidden = !(os === 'and' && installEvt);
 }
-$('#authInstall').onclick = () => { setInstOS(/android/i.test(navigator.userAgent) ? 'and' : 'ios'); $('#installHelp').showModal(); };
+const openInstall = () => { setInstOS(/android/i.test(navigator.userAgent) ? 'and' : 'ios'); $('#installHelp').showModal(); };
+$('#authInstall').onclick = openInstall;
+$('#setInstall').onclick = openInstall;
 $('#instSeg').onclick = e => { const b = e.target.closest('button'); if (b) setInstOS(b.dataset.os); };
 $('#instNow').onclick = async () => { $('#installHelp').close(); await $('#installBtn').onclick(); };
 $('#installClose').onclick = () => $('#installHelp').close();

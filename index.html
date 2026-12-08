@@ -271,8 +271,7 @@ dialog::backdrop{background:#0008}
 @media (prefers-reduced-motion:reduce){.auth-logo *{animation:none!important}}
 @font-face{font-family:HanGulim;src:url(fonts/HanGulim-Bold-title.woff2) format('woff2');font-display:swap} /* 한굴림체 Bold(OFL), 제목 글자만 */
 .auth-box h2{margin:0 0 6px;font-family:HanGulim,sans-serif;font-size:min(1.22rem,5vw);font-weight:400;white-space:nowrap;color:#1A4862}
-@font-face{font-family:Hippie;src:url(fonts/Hippie-sub.woff2) format('woff2');font-display:swap}
-.auth-sub{margin:0 0 18px;color:#4F5F66;font-family:Hippie,sans-serif;font-size:1.02rem;line-height:1.55;word-break:keep-all}
+.auth-sub{margin:0 0 18px;color:#4F5F66;font-family:var(--pen);font-size:1.12rem;line-height:1.5;word-break:keep-all}
 .auth-install{margin-top:14px;font-weight:700;opacity:1;color:#1A4862}
 .inst-seg{display:flex;gap:2px;padding:3px;margin:10px 0;border:1px solid #1A486244;border-radius:999px}
 .inst-seg button{flex:1;padding:8px 0;border:0;border-radius:999px;background:transparent;color:var(--text);font-weight:700}
@@ -490,9 +489,8 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     </div>
     <div class="card">
       <h3>📥 홈 화면에 설치</h3>
-      <p>· 아이폰(사파리): 공유 버튼 → <b>홈 화면에 추가</b></p>
-      <p>· 안드로이드(크롬): 메뉴 ⋮ → <b>앱 설치</b> / 홈 화면에 추가<br>설치하면 갤러리에서 사진 <b>공유 → 기프티콘 매니저</b>로 바로 넣을 수 있어요.</p>
-      <div class="btns" style="margin-top:8px"><button class="btn" id="installBtn" hidden>지금 설치하기</button></div>
+      <p>홈 화면에 추가하면 주소창 없이 앱처럼 열리고, 알림도 받을 수 있어요.<br>안드로이드는 설치하면 갤러리에서 사진 <b>공유 → 기프티콘 매니저</b>로 바로 넣을 수 있어요.</p>
+      <div class="btns" style="margin-top:8px"><button class="btn pri" id="setInstall">📲 아이폰 / 안드로이드 설명서 보기</button><button class="btn" id="installBtn" hidden>지금 설치하기</button></div>
     </div>
     <div class="card">
       <h3>💾 백업</h3>
