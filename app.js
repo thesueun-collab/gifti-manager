@@ -1689,7 +1689,14 @@ $('#authForgot').onclick = async () => {
   if (!/^\S+@\S+\.\S+$/.test(mail)) { $('#authEmail').focus(); return authMsg('가입한 이메일을 먼저 넣어 주세요', true); }
   try { await ACC.recover(mail); authMsg(`${mail}로 비밀번호 재설정 메일을 보냈어요.`); } catch (err) { authMsg(authErr(err), true); }
 };
-$('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); };
+$('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); showGuestTip(); };
+// 로그인 없이 쓰는 사람에게 '로그인하면 AI로 더 정확하게 읽어요' 안내(오늘 하루 보지 않기 가능)
+async function showGuestTip() {
+  if (ACC.signedIn() || (await GB.getMeta('guestTipHide')) === GB.todayStr()) return;
+  $('#guestTip').showModal();
+}
+$('#guestTipClose').onclick = () => $('#guestTip').close();
+$('#guestTipToday').onclick = async () => { await GB.setMeta('guestTipHide', GB.todayStr()); $('#guestTip').close(); };
 // 홈 화면에 추가 안내(아이폰/안드로이드)
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 if (isStandalone()) $('#authInstall').hidden = true;
@@ -1755,4 +1762,5 @@ async function renderAccount() {
   else if (link && link.type === 'recovery') { $('#pwNew').value = ''; $('#pwSheet').showModal(); toast('새 비밀번호를 정해 주세요', 3000); }
   else if (link) afterLogin();
   else if (!ACC.signedIn() && !(await GB.getMeta('authSkip'))) showAuth('up');
+  else if (!ACC.signedIn()) showGuestTip(); // 로그인 없이 쓰는 중이면 열 때마다(오늘 하루 보지 않기 전까지)
 })();

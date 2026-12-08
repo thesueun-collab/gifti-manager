@@ -266,6 +266,14 @@ header h1 .ttl small{font-family:var(--pen);font-size:.8rem;white-space:normal} 
 dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:100%;max-width:640px;max-height:100%;height:100%;margin:0 auto}
 dialog.sheet{height:auto;margin-bottom:0;border-radius:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 dialog::backdrop{background:#0008}
+/* 로그인 권유 팝업(가운데) */
+dialog.pop{height:fit-content;width:calc(100% - 48px);max-width:360px;margin:auto;border-radius:18px;padding:24px 20px 18px;text-align:center;background:var(--card)}
+.pop .pop-ic{font-size:2.4rem;line-height:1}
+.pop h3{margin:10px 0 8px;font-size:1.12rem}
+.pop p{margin:0 0 8px;color:var(--sub);font-size:.92rem;line-height:1.55;word-break:keep-all}
+.pop .pop-small{font-size:.8rem}
+.pop .pop-btns{display:flex;gap:8px;margin-top:16px}
+.pop .pop-btns .btn{flex:1 1 0;min-width:0;border-radius:999px;margin:0;padding:12px 8px;white-space:nowrap;font-size:.92rem}
 /* 로그인 화면 */
 .authview{--bw:min(100vw,560px);position:fixed;inset:0;z-index:250;color:#1A4862;display:flex;align-items:center;justify-content:center;
   padding:calc(var(--bw) * .2 + env(safe-area-inset-top)) calc(var(--bw) * .11) calc(var(--bw) * .26 + env(safe-area-inset-bottom));overflow:auto;
@@ -696,6 +704,14 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 </dialog>
 
 <!-- 어느 캘린더에 넣을지 고르기 -->
+<dialog id="guestTip" class="pop">
+  <div class="pop-ic">✨</div>
+  <h3>로그인하면 더 정확하게 읽어요!</h3>
+  <p>로그인하면 <b>AI</b>가 기프티콘·쿠폰 사진을 읽어서<br>브랜드, 상품명, 유효기간을 훨씬 정확하게 채워드려요.</p>
+  <p>사진과 정보도 계정에 안전하게 백업돼요.</p>
+  <p class="pop-small">로그인은 설정 › 계정에서 언제든 할 수 있어요.</p>
+  <div class="pop-btns"><button type="button" class="btn ghost" id="guestTipToday">오늘 하루 보지 않기</button><button type="button" class="btn pri" id="guestTipClose">닫기</button></div>
+</dialog>
 <dialog id="installHelp" class="sheet">
   <h3>홈 화면에 추가하고 앱처럼 사용하기</h3>
   <p class="hint">홈 화면에 추가하면 주소창 없이 앱처럼 열리고, 알림도 받을 수 있어요.</p>
