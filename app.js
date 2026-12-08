@@ -1079,7 +1079,7 @@ async function runOCR(file) {
   try {
     let r = null, why = '';
     if (ACC.signedIn() && navigator.onLine !== false) {
-      msg.textContent = '✨ AI가 사진을 읽는 중… (바코드는 가리고 보내요)';
+      msg.textContent = '✨ 사진을 읽는 중…';
       try { r = await readWithAI(file); }
       catch (e) {
         console.warn('AI 읽기 실패', e);
