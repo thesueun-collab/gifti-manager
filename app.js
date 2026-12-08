@@ -872,11 +872,15 @@ async function shrink(file, maxW = OCR_W) {
   x.drawImage(bmp, 0, 0, c.width, c.height);
   try {
     const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
-    let sum = 0;
-    for (let i = 0; i < d.length; i += 4) { const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = g; sum += g; }
-    const dark = sum / (d.length / 4) < 110; // 어두운 화면 캡처면 밝기 뒤집기
+    const W = c.width, H = c.height, row = new Float32Array(H);
+    // 줄마다 어두운 점의 비율(흰 글씨가 섞여도 바탕이 검으면 비율이 높음)
+    for (let i = 0; i < d.length; i += 4) { const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = g; if (g < 100) row[(i >> 2) / W | 0]++; }
+    // 어두운 띠(검은 바탕에 흰 글씨: 금액권 아래 띠, 다크 모드 캡처 등)는 그 줄들만 밝기 뒤집기
+    const dark = new Uint8Array(H), gap = Math.max(4, Math.round(H / 30));
+    for (let y = 0; y < H; y++) dark[y] = row[y] / W > 0.45;
+    for (let y = 0, last = -1; y < H; y++) if (dark[y]) { if (last >= 0 && y - last <= gap) dark.fill(1, last, y); last = y; }
     for (let i = 0; i < d.length; i += 4) {
-      let g = dark ? 255 - d[i] : d[i];
+      let g = dark[(i >> 2) / W | 0] ? 255 - d[i] : d[i];
       g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128));
       d[i] = d[i + 1] = d[i + 2] = g;
     }
@@ -887,7 +891,13 @@ async function shrink(file, maxW = OCR_W) {
 // 420px로 빠르게 읽고, 빠진 게 있으면 1000px로 한 번 더 읽어서 빈 칸만 채움
 async function readGifticon(file, onRetry) {
   const w = await getWorker();
-  const read = async width => { const { data } = await w.recognize(await shrink(file, width)); return parseGifticon(data.text, data.lines); };
+  // psm 11(흩어진 글자 모드): 금액권 카드처럼 작은 두 줄 옆에 큰 금액이 있는 배치도 줄을 나눠 읽음
+  // (tesseract.js 기본은 psm 6 — 다른 모드로 읽은 뒤엔 6으로 되돌림)
+  const read = async (width, psm) => {
+    if (psm) await w.setParameters({ tessedit_pageseg_mode: psm });
+    try { const { data } = await w.recognize(await shrink(file, width)); return parseGifticon(data.text, data.lines); }
+    finally { if (psm) await w.setParameters({ tessedit_pageseg_mode: '6' }); }
+  };
   let r = await read(OCR_W);
   if (!r.expiry || !r.brand || !r.name || !findBrand(r.brand) || (r.amountHint && !r.face)) {
     if (onRetry) onRetry();
@@ -895,6 +905,11 @@ async function readGifticon(file, onRetry) {
     // 두 번째(더 큰 이미지)가 찾은 브랜드·금액이 더 믿을 만함, 나머지는 처음 값 우선
     const keep = Object.fromEntries(Object.entries(r).filter(([k, v]) => v && !((k === 'brand' && findBrand(r2.brand) && !findBrand(r.brand)) || (k === 'name' && r2.name && !findBrand(r.brand)))));
     r = { ...r2, ...keep, retried: true };
+  }
+  // 그래도 상품명·금액이 없으면(금액권 카드 등) 흩어진 글자 모드로 한 번 더 읽고 빈 칸만 채움
+  if (!r.name || (r.amountHint && !r.face)) {
+    const r3 = await read(OCR_W, '11');
+    for (const k of Object.keys(r3)) if (!r[k] && r3[k]) r[k] = r3[k];
   }
   return r;
 }
@@ -994,6 +1009,8 @@ function parseGifticon(raw, ocrLines) {
     res.amountHint = true;
     const amts = [];
     for (const m of flat.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,7})원/g)) amts.push(toNum(m[1]));
+    // '원'을 8!·2 등으로 잘못 읽어도 30,000처럼 쉼표 있는 금액은 금액으로 봄
+    for (const m of flat.matchAll(/(?<![\d,])(\d{1,3}(?:,\d{3})+)/g)) amts.push(toNum(m[1]));
     for (const m of flat.matchAll(/(\d{1,3})만원/g)) amts.push(+m[1] * 10000);
     const ok = amts.filter(n => n >= 1000 && n <= 1000000);
     if (ok.length) res.face = Math.max(...ok);
@@ -1009,7 +1026,7 @@ function parseGifticon(raw, ocrLines) {
   const brandRx = res.brand && (findBrand(res.brand) || [])[1];
   const onlyBrand = l => {
     const c = l.replace(/\s/g, '');
-    return (brandRx && brandRx.test(l) && c.length <= res.brand.length + 2) || (res.brand && c === res.brand.replace(/\s/g, ''));
+    return (brandRx && brandRx.test(l) && (c.length <= res.brand.length + 2 || l.replace(brandRx, '').replace(/[^가-힣A-Za-z0-9]/g, '').length < 2)) || (res.brand && c === res.brand.replace(/\s/g, ''));
   };
   // 글자 비율: (ICE)·(L) 같은 괄호 속 옵션은 빼고 계산
   const letterRatio = l => { const t = l.replace(/\([^)]{1,6}\)/g, '').replace(/\s/g, ''); return t ? (t.match(/[가-힣A-Za-z]/g) || []).length / t.length : 0; };
@@ -1053,6 +1070,7 @@ function parseGifticon(raw, ocrLines) {
   // 용량 'ML'을 숫자·ㄴ으로 잘못 읽는 경우: 바나나우유2404L·2404ㄴ·2404 → 240ML
   if (name) name = name.replace(/(\d{2,4})\s*(?:[4Mm1\\|]\s*[LlＬㄴ]|[4M](?=\s*$))(?![A-Za-z가-힣\d])/, (m, n) => (+n % 10 === 0 && +n >= 50 && +n <= 2000 ? `${n}ML` : m))
     .replace(/(\d{2,4})\s*(?:m\s*l|M\s*L)\b/i, '$1ML');
+  if (name && onlyBrand(name)) name = ''; // 'COMPOSE COFFEE'처럼 브랜드 이름뿐이면 상품명 아님
   if (name) res.name = stripBrand(name);
   return res;
 }
