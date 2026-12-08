@@ -1253,9 +1253,10 @@ function renderSettings() {
       : ACC.signedIn() ? '✅ 알림이 켜져 있어요. (이 브라우저에서는 앱을 열 때 알려드려요)'
       : '✅ 알림이 켜져 있어요. 앱을 열 때 알려드려요. 로그인하면 앱을 안 열어도 알림이 와요.',
     denied: '🚫 알림이 차단돼 있어요. 휴대폰/브라우저 설정에서 이 사이트 알림을 허용해 주세요.',
-    default: '알림을 켜면 유효기간이 다가올 때 알려드려요.',
+    default: '',
     unsupported: '이 브라우저는 웹 알림을 지원하지 않아요. 아이폰은 홈 화면에 추가한 뒤 열어주세요. 캘린더 알람은 어디서나 돼요.',
   }[p];
+  $('#notiState').hidden = !$('#notiState').textContent;
   $('#notiOn').hidden = p !== 'default';
   $('#notiTest').hidden = !(p === 'granted' && state.pushOn);
 }
