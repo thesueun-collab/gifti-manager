@@ -1,45 +1,22 @@
-감다살체 라이선스 안내
+한굴림체 라이선스 안내
 ========================================================
 
 1. 기본 정보
-폰트명: 감다살체
+폰트명: 한굴림체
 제작·수정·배포: 디셋 (Disset)
 웹사이트: https://bydisset.com
 문의: by.disset@gmail.com
 적용 라이선스: SIL Open Font License 1.1
-문서 정리일: 2026년 12월 2일
 
 2. 사용 범위 (한국어 요약)
 개인·상업적 디자인 작업과 유료 웹·앱·구독형 서비스 탑재가 가능합니다.
-폰트 수정·재배포 시 원저작권·라이선스 고지를 보존하고, 예약 글꼴명 등 SIL OFL 1.1의 조건을 준수해야 합니다.
+폰트 수정·재배포 시 저작권·라이선스 고지를 보존하고 SIL OFL 1.1의 조건을 준수해야 합니다.
 폰트 파일 자체의 단독 판매는 허용되지 않습니다.
+디자인 결과물의 출처 표기는 필수가 아니며, 폰트 파일 자체의 저작권·라이선스 고지는 보존해야 합니다.
 이 요약은 SIL OFL 1.1의 권리를 추가로 제한하지 않습니다. 아래 영문 전문이 적용됩니다.
 
 3. 저작권·원본 출처·상표 고지
-Copyright (c) 2010, NAVER Corporation (https://www.navercorp.com/) with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen, Naver NanumGothicEco, NanumGothicEco, Naver NanumMyeongjoEco, NanumMyeongjoEco, Naver NanumGothicLight, NanumGothicLight, NanumBarunGothic, Naver NanumBarunGothic, NanumSquareRound, NanumBarunPen, MaruBuri, NanumSquareNeo. Modifications Copyright (c) 2026 디셋.
-
-기존 저작권·상표 고지
-상표·예약명 고지:
-Nanum, Naver Nanum, NanumGothic, and Naver NanumGothic are Reserved Font Names of NAVER Corporation.
-
-상표·예약명 고지:
-Nanum, Naver Nanum, NanumGothic 및 Naver NanumGothic은 NAVER Corporation의 예약 글꼴명입니다.
-
-원본 제작·출처
-제조사:
-NAVER Corporation (original font); 디셋 (modified version)
-
-디자이너:
-NAVER Corporation (original NanumGothic); 디셋 (custom modification)
-
-제작사 URL:
-https://www.navercorp.com/
-
-제조사:
-NAVER Corporation(원본); 디셋(수정본)
-
-디자이너:
-NAVER Corporation(원본 나눔고딕); 디셋(커스텀 수정)
+Copyright (c) 2026 디셋 (Disset) (https://bydisset.com | by.disset@gmail.com).
 
 4. 라이선스 전문
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -131,6 +108,3 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
-
-
-https://bydisset.com/licenses/gamdasal.txt
