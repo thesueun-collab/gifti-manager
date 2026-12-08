@@ -1444,7 +1444,7 @@ async function afterLogin() {
   await syncNow();
   state.items = await GB.allItems(); render(); renderAccount();
   await syncPush(); renderSettings();
-  toast(`${ACC.email()} 계정과 맞췄어요`);
+  toast(`${ACC.email()} 계정으로 로그인 완료`);
 }
 $('#authForgot').onclick = async () => {
   const mail = $('#authEmail').value.trim();
