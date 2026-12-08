@@ -276,7 +276,9 @@ dialog::backdrop{background:#0008}
 @font-face{font-family:HanGulim;src:url(fonts/HanGulim-Bold-title.woff2) format('woff2');font-display:swap} /* 한굴림체 Bold(OFL), 제목 글자만 */
 .auth-box h2{margin:0 0 6px;font-family:HanGulim,sans-serif;font-size:min(1.22rem,5vw);font-weight:400;white-space:nowrap;color:#1A4862}
 .auth-sub{margin:0 0 18px;color:#4F5F66;font-family:var(--pen);font-size:.96rem;line-height:1.5;word-break:keep-all}
-.auth-install{margin-top:14px;font-weight:700;opacity:1;color:#1A4862}
+.auth-install{margin-top:6px;font-weight:700;opacity:1;color:#1A4862}
+/* 로그인 버튼 아래 글자들: 촘촘하게 위로 붙여 아래 그림과 안 겹치게 */
+.auth-box .linkbtn{margin-top:0;padding:5px 6px}
 .inst-seg{display:flex;gap:2px;padding:3px;margin:10px 0;border:1px solid #1A486244;border-radius:999px}
 .inst-seg button{flex:1;padding:8px 0;border:0;border-radius:999px;background:transparent;color:var(--text);font-weight:700}
 .inst-seg button.on{background:var(--teal);color:#F1F4DC}
@@ -288,7 +290,7 @@ dialog::backdrop{background:#0008}
 .auth-seg button.on{background:#1A4862;color:#F1F4DC}
 #authForm .f{width:100%;margin:0 0 8px;background:#fff;color:#1A4862;border-color:#E3DCD3}
 .auth-go{background:#1A4862;color:#F1F4DC;font-size:1.02rem;padding:13px}
-.auth-msg{min-height:1.3em;margin:10px 0 4px;font-size:.88rem;color:#1A4862;line-height:1.45;font-weight:600}
+.auth-msg{min-height:0;margin:8px 0 2px;font-size:.88rem;color:#1A4862;line-height:1.45;font-weight:600}
 .auth-msg.err{color:#A3231B}
 .linkbtn{display:block;margin:6px auto 0;border:0;background:none;color:inherit;opacity:.85;font-size:.88rem;text-decoration:underline;text-underline-offset:3px;padding:6px}
 .linkbtn.danger{color:var(--red);margin-top:12px}
