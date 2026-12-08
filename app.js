@@ -387,6 +387,7 @@ function openUseView(its, start = 0) {
       <div class="uv-stamp" aria-hidden="true"><img src="star-patch.webp" alt=""><span>사용<br>완료</span></div>
     </div>
     <div class="uv-bottom">
+      <p class="uv-paper" hidden>실물 쿠폰 꼭 챙기는 거 잊지 마세요😉</p>
       <p class="uv-code"></p>
       <div class="uv-row">
         <button class="uv-nav" data-act="prev" aria-label="이전 장">‹ 이전</button>
@@ -419,6 +420,7 @@ function openUseView(its, start = 0) {
     else { img.hidden = true; img.removeAttribute('src'); $v('.uv-noimg').hidden = false; $v('.uv-noimg').innerHTML = `${catEmoji(it)}<small>저장된 사진이 없어요${it.code ? ' · 아래 번호를 보여주세요' : ''}</small>`; }
     $v('.uv-code').textContent = it.code ? it.code.replace(/(\d{4})(?=\d)/g, '$1 ') : '';
     $v('.uv-code').hidden = !it.code || !!bc;
+    $v('.uv-paper').hidden = !(it.paper && !it.used);
     v.classList.toggle('used', !!it.used);
     $v('.uv-toggle').textContent = it.used ? '↩ 사용 취소' : '✓ 사용 완료';
     $v('.uv-toggle').classList.toggle('on', !!it.used);
@@ -621,6 +623,7 @@ function openDetail(id) {
   const it = state.items.find(i => i.id === id);
   if (!it) return;
   curId = id;
+  if (it.paper && !it.used) toast('실물 쿠폰 꼭 챙기는 거 잊지 마세요😉', 3000);
   const dd = ddInfo(it), u = imgURL(it);
   $('#detBody').innerHTML = `
     ${it.used ? `<div class="used-banner">${it.usedAt ? fmt(it.usedAt) + '에 ' : ''}사용 완료한 기프티콘</div>` : ''}
