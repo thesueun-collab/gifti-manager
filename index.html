@@ -326,6 +326,10 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 .ext-tag{font-size:.75rem;font-weight:700;color:var(--accent-d);background:var(--soft);border-radius:0;padding:2px 8px}
 .ext-box{margin-bottom:12px}.ext-box .hint{margin:6px 2px 0}
 .amt-mini{font-size:.8rem;color:var(--accent-d);margin-top:2px}.amt-mini b{font-size:.9rem}
+.det-p{margin:2px 0 6px;font-size:1rem;font-weight:700;color:var(--accent-d)}
+.pr-mini{font-size:.8rem;color:var(--sub);margin-top:2px}
+.sumtotal{margin:-4px 0 10px;text-align:right;font-size:.88rem;color:var(--sub)}.sumtotal b{color:var(--text);font-size:1rem}
+#priceFind{width:5.6em;padding-left:0;padding-right:0}
 .amt-box{background:var(--card);border:1px solid var(--line);border-radius:0;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
 .amt-row{display:flex;align-items:baseline;gap:6px}.amt-row span{flex:1;color:var(--sub);font-size:.88rem}.amt-row b{font-size:1.35rem}.amt-row small{color:var(--sub)}
 .amt-bar{height:8px;border-radius:0;background:var(--soft);overflow:hidden}.amt-bar i{display:block;height:100%;background:var(--accent);border-radius:0}
@@ -382,6 +386,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <div class="warn"><b id="s-soon">0</b><span>7일 안에 만료</span></div>
       <div><b id="s-used">0</b><span>사용 완료</span></div>
     </div>
+    <p class="sumtotal" id="sumTotal" hidden></p>
     <input id="q" class="search" type="search" placeholder="브랜드·상품명 검색">
     <div class="seg" id="filter">
       <button data-f="active" class="on">사용 가능</button>
@@ -593,6 +598,8 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <div class="chk" id="fCat"></div>
       <label class="l">상품명</label>
       <input class="f" id="fName" placeholder="예) 아이스 카페 아메리카노 T">
+      <div id="priceRow"><label class="l">가격 <small id="priceNote">(상품명을 넣으면 자동으로 찾아요)</small></label>
+        <div class="row2"><input class="f" id="fPrice" inputmode="numeric" placeholder="예) 9800"><button class="btn" id="priceFind" type="button">🔎 찾기</button></div></div>
       <label class="l">바코드 / 쿠폰 번호 <small>(선택)</small></label>
       <input class="f" id="fCode" inputmode="numeric" placeholder="숫자만 입력해도 돼요">
       <label class="l">메모 <small>(선택 · 누가 줬는지 등)</small></label>

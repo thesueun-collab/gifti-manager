@@ -164,7 +164,7 @@ function cardHTML(it) {
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
       <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
-      ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : ''}
+      ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : it.price ? `<div class="pr-mini">${won(it.price)}</div>` : ''}
       <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
 }
 function render() {
@@ -173,6 +173,10 @@ function render() {
   $('#s-active').textContent = active.length;
   $('#s-soon').textContent = active.filter(i => GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7).length;
   $('#s-used').textContent = its.filter(i => i.used).length;
+  // 사용 가능한 기프티콘 금액 합계(금액권은 남은 금액, 나머지는 찾은 가격)
+  const total = active.reduce((t, i) => t + (i.isAmount ? +i.balance || 0 : +i.price || 0), 0);
+  $('#sumTotal').hidden = !total;
+  $('#sumTotal').innerHTML = total ? `사용 가능 총 <b>${won(total)}</b>` : '';
 
   const q = state.q.trim().toLowerCase().replace(/\s+/g, '');
   let list = its.filter(i => {
@@ -588,6 +592,7 @@ function openDetail(id) {
     ${u ? `<img class="det-img" src="${u}" alt="기프티콘 이미지" id="detImg"><p class="hint" style="text-align:center">이미지를 누르면 크게 보여요 · 매장에서 화면 밝기를 올려주세요</p>` : ''}
     <div class="det-h">${catEmoji(it)} ${CAT[catOf(it)].name} · ${esc(it.brand || '브랜드 미입력')}</div>
     <div class="det-n">${esc(it.name || '상품명 미입력')}</div>
+    ${!it.isAmount && it.price ? `<div class="det-p">${won(it.price)}</div>` : ''}
     <div class="det-d"><span class="dd ${dd.cls}">${dd.txt}</span><span>~ ${fmt(it.expiry)} 까지</span>${it.extendable ? '<span class="ext-tag">연장 가능</span>' : ''}</div>
     ${it.isAmount ? `<div class="amt-box">
       <div class="amt-row"><span>남은 금액</span><b>${won(it.balance)}</b><small>/ ${won(it.face)}</small></div>
@@ -735,7 +740,25 @@ $('#fCat').innerHTML = CATS.map(([id, name, emoji]) => `<label><input type="radi
 function setCatRadio(id) { const r = $(`#fCat input[value="${id}"]`); if (r) r.checked = true; }
 function autoCat() { if (!catTouched) setCatRadio(guessCat($('#fBrand').value.trim(), $('#fName').value.trim())); }
 $('#fCat').addEventListener('change', () => (catTouched = true));
-$('#fAmt').addEventListener('change', e => { $('#amtBox').hidden = !e.target.checked; if (e.target.checked) $('#fFace').focus(); });
+$('#fAmt').addEventListener('change', e => { $('#amtBox').hidden = !e.target.checked; $('#priceRow').hidden = e.target.checked; if (e.target.checked) $('#fFace').focus(); });
+// 가격 자동 찾기: 네이버 쇼핑에서 '브랜드 상품명 기프티콘' 가운데 가격(서버 함수 price)
+let priceTouched = false, priceSeq = 0;
+$('#fPrice').addEventListener('input', () => { priceTouched = true; });
+async function findPrice(force) {
+  const brand = $('#fBrand').value.trim(), name = $('#fName').value.trim();
+  if ($('#fAmt').checked || name.length < 2 || (!force && (priceTouched || $('#fPrice').value))) return;
+  const seq = ++priceSeq, note = $('#priceNote');
+  note.textContent = '(가격 찾는 중…)';
+  try {
+    const p = await ACC.price(brand, name);
+    if (seq !== priceSeq) return;
+    if (p) { $('#fPrice').value = p; priceTouched = false; note.textContent = '(네이버 쇼핑 기준 · 다르면 고쳐주세요)'; }
+    else note.textContent = force ? '(가격을 못 찾았어요 · 직접 넣어주세요)' : '(상품명을 넣으면 자동으로 찾아요)';
+  } catch (e) { if (seq === priceSeq) note.textContent = '(지금은 가격을 찾을 수 없어요 · 직접 넣어주세요)'; }
+}
+$('#fName').addEventListener('change', () => findPrice(false));
+$('#fBrand').addEventListener('change', () => { if (!priceTouched) $('#fPrice').value = ''; findPrice(false); });
+$('#priceFind').onclick = () => findPrice(true);
 $('#fBrand').addEventListener('input', autoCat);
 $('#fName').addEventListener('input', autoCat);
 function addFiles(files) {
@@ -763,6 +786,8 @@ function openEdit(item, file, original) {
   $('#fFace').value = editing.face || '';
   $('#fBal').value = editing.isAmount && editing.balance !== editing.face ? editing.balance : '';
   $('#amtBox').hidden = !editing.isAmount;
+  $('#fPrice').value = editing.price || ''; priceTouched = !!editing.price; $('#priceRow').hidden = !!editing.isAmount;
+  $('#priceNote').textContent = '(상품명을 넣으면 자동으로 찾아요)';
   $('#fFolderRow').hidden = !state.folders.length;
   $('#fFolder').innerHTML = '<option value="">넣지 않기 (나만 보기)</option>' + state.folders.map(f => `<option value="${f.code}">📁 ${esc(f.name)}</option>`).join('');
   $('#fFolder').value = isNew ? (state.tab === 'fam' && state.folder ? state.folder : '') : (editing.folder || '');
@@ -801,6 +826,8 @@ $('#editForm').addEventListener('submit', async e => {
     extendable: $('#fExt').checked,
     isAmount: $('#fAmt').checked,
   });
+  const pr = toNum($('#fPrice').value);
+  if (!editing.isAmount && pr) editing.price = pr; else delete editing.price;
   const oldFolder = editing.folder || '';
   const newFolder = state.folders.length ? $('#fFolder').value : oldFolder;
   if (newFolder !== oldFolder) {
@@ -931,6 +958,7 @@ async function runOCR(file) {
       $('#fAmt').checked = true; $('#amtBox').hidden = false; $('#fFace').value = r.face; filled.push(`금액 ${won(r.face)}`);
     }
     autoCat();
+    findPrice(false);
     msg.className = filled.length ? 'ocr ok' : 'ocr';
     msg.textContent = filled.length
       ? `✨ 자동으로 채웠어요 (${filled.join('·')}). 맞는지 확인해 주세요.`

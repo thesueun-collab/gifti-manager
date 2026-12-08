@@ -225,6 +225,13 @@ const ACC = (() => {
   }
   const pushUnsubscribe = endpoint => rpc('push_unsubscribe', { p_endpoint: endpoint });
   // 지금 내 휴대폰들로 알림 보내보기 (알림 받을 날인 기프티콘이 있으면 그 알림, 없으면 시험 알림)
+  // 상품 가격 찾기(로그인 없이도 됨) → 숫자 또는 null
+  async function price(brand, name) {
+    const r = await fetch(`${BASE}/functions/v1/price?brand=${encodeURIComponent(brand || '')}&name=${encodeURIComponent(name)}`, { headers: { apikey: KEY } });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw fail(j, r.status);
+    return j && j.price ? j.price : null;
+  }
   async function pushTest() {
     const r = await fetch(`${BASE}/functions/v1/push`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: '{}' });
     const j = await r.json().catch(() => null);
@@ -237,5 +244,5 @@ const ACC = (() => {
   const calToken = (renew, settings) => rpc('cal_token', { p_new: !!renew, p_days: settings ? settings.days : null, p_hour: settings ? settings.hour : null });
 
   return { load, signedIn, email, signUp, signIn, signOut, recover, setPassword, fromLink, push, pushDelete, pushMeta, sync, deleteAccount,
-    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken };
+    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price };
 })();
