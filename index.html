@@ -73,6 +73,7 @@ header h1 small{display:block;margin-top:4px;font-size:.8rem;font-weight:400;opa
 /* 계정 버튼: 알약 모양, 두 버튼 같은 크기(색은 그대로) */
 .accbtns{display:flex;gap:8px}
 .card p{word-break:keep-all}
+.addtip{margin:0 0 12px;padding:10px 12px;background:#F4F6E6;color:#1A4862;font-size:.86rem;line-height:1.55;word-break:keep-all}
 .btns.accbtns .btn{flex:1 1 0;min-width:0;border-radius:999px;border:1px solid transparent}
 .accbtns .btn.ghost{border-color:var(--line)}
 .btn.danger{background:transparent;color:var(--red);border:1px solid var(--line)}
@@ -555,6 +556,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
   <button class="btn wide" id="addPaste" hidden>📋 복사한 사진 붙여넣기</button>
   <button class="btn wide" id="addManual">✏️ 사진 없이 직접 입력</button>
   <p class="hint">사진을 올리면 브랜드·유효기간·바코드 번호를 자동으로 읽어서 채워드려요. 여러 장도 한 번에 올릴 수 있어요.<br>사진첩에서 사진을 길게 눌러 <b>복사</b>한 뒤 <b>붙여넣기</b>로도 넣을 수 있어요.</p>
+  <p class="addtip">💡 카톡 선물하기 교환권은 캡처보단 <b>다운로드해서 저장</b>하는 걸 추천드려요! 그래야 제가 유효기간을 한눈에 볼 수 있어요.</p>
   <button class="btn ghost wide" id="addCancel">닫기</button>
 </dialog>
 
