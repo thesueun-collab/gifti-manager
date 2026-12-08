@@ -1408,8 +1408,10 @@ function setAuthMode(m) {
   authMsg('');
 }
 function authMsg(t, err) { const p = $('#authMsg'); p.textContent = t; p.classList.toggle('err', !!err); }
-function showAuth(mode) { setAuthMode(mode || 'up'); $('#authView').hidden = false; document.body.style.overflow = 'hidden'; }
-function hideAuth() { $('#authView').hidden = true; document.body.style.overflow = ''; }
+// 로그인 화면일 땐 브라우저 위쪽 막대 색도 배경 그림(크림색)에 맞춤
+const themeColor = c => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; };
+function showAuth(mode) { setAuthMode(mode || 'up'); $('#authView').hidden = false; document.body.style.overflow = 'hidden'; themeColor('#FFF7F4'); }
+function hideAuth() { $('#authView').hidden = true; document.body.style.overflow = ''; themeColor('#1A4862'); }
 const AUTH_ERR = {
   wrong: '이메일이나 비밀번호가 맞지 않아요', exists: '이미 가입된 이메일이에요. "계정이 있어요"에서 로그인해 주세요',
   confirm: '아직 이메일 확인이 안 됐어요. 받은 메일의 링크를 먼저 눌러 주세요', weak: '비밀번호를 6자 이상으로 정해 주세요',
