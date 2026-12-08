@@ -72,6 +72,7 @@ header h1 small{display:block;margin-top:4px;font-size:.8rem;font-weight:400;opa
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
 /* 계정 버튼: 알약 모양, 두 버튼 같은 크기(색은 그대로) */
 .accbtns{display:flex;gap:8px}
+.card p{word-break:keep-all}
 .btns.accbtns .btn{flex:1 1 0;min-width:0;border-radius:999px;border:1px solid transparent}
 .accbtns .btn.ghost{border-color:var(--line)}
 .btn.danger{background:transparent;color:var(--red);border:1px solid var(--line)}
@@ -439,10 +440,10 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <div class="card">
         <p class="famcode"><span class="lb">초대 코드</span> <b id="famCodeShow"></b><button class="btn sm" id="famCopy" type="button">📋 복사</button><button class="btn sm icon" id="famSync" type="button" aria-label="새로고침" title="새로고침"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/><path d="M20 3v6h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></button></p>
         <p id="famMembers" class="fammem"></p>
-        <div class="pxrow">
-          <button class="px" id="famPick">추가하기</button>
-          <button class="px" id="famInvite">초대하기</button>
-          <button class="px" id="famLeave">나가기</button>
+        <div class="btns accbtns" style="margin-top:10px">
+          <button class="btn" id="famPick">추가하기</button>
+          <button class="btn" id="famInvite">초대하기</button>
+          <button class="btn ghost" id="famLeave">나가기</button>
         </div>
       </div>
       <div class="seg" id="famSeg">
@@ -495,14 +496,14 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <p class="hint" style="margin-top:10px">· 로그인하면 앱을 닫아도 정한 시간에 푸시가 와요. (미로그인 시 앱 실행 때만 표시)<br>· 아이폰(iOS 16.4+)은 '홈 화면에 추가' 후 이용 가능해요. 캘린더 알림과 같이 쓰면 더 좋아요.</p>
     </div>
     <div class="card">
-      <h3>📥 홈 화면에 설치</h3>
-      <p>홈 화면에 추가하면 주소창 없이 앱처럼 열리고, 알림도 받을 수 있어요.<br>안드로이드는 설치하면 갤러리에서 사진 <b>공유 → 기프티콘 매니저</b>로 바로 넣을 수 있어요.</p>
-      <div class="btns" style="margin-top:8px"><button class="btn pri" id="setInstall">📲 아이폰 / 안드로이드 설명서 보기</button><button class="btn" id="installBtn" hidden>지금 설치하기</button></div>
+      <h3>📥 앱처럼 홈 화면에 추가</h3>
+      <p>아직 앱스토어에 등록하지 못했어요 😭 💸<br>대신 홈 화면에 추가해 두면 어플처럼 푸시 알림도 받을 수 있어요!</p>
+      <div class="btns" style="margin-top:8px"><button class="btn pri" id="setInstall">📲 아이폰 · 안드로이드 설치 방법</button><button class="btn" id="installBtn" hidden>지금 설치하기</button></div>
     </div>
     <div class="card">
-      <h3>💾 백업</h3>
-      <p>로그인하면 사진과 정보가 계정에도 저장돼요. 로그인하지 않았다면 <b>이 브라우저 안에만</b> 있으니, 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아두세요.</p>
-      <div class="btns" style="margin-top:8px">
+      <h3>💾 데이터 백업</h3>
+      <p>로그인하면 기프티콘 사진과 정보가 계정에 안전하게 저장돼요.<br>비로그인 상태에서는 이 브라우저에만 남으니, 기기를 바꾸거나 캐시를 지우기 전에 백업 파일을 꼭 저장해 두세요.</p>
+      <div class="btns accbtns" style="margin-top:8px">
         <button class="btn" id="backup">백업 파일 받기</button>
         <button class="btn ghost" id="restore">백업 불러오기</button>
       </div>
