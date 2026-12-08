@@ -120,3 +120,8 @@ node real-samples.js
 - 서버: `supabase/migrations/20261208_cal_feed.sql` — 표 `cal_feeds`(사람마다 token·days·hour), `cal_token(p_new, p_days, p_hour)`(로그인한 사람), `cal_feed(token)`(서버 전용).
 - 알림 시점·시각을 바꾸면 `syncCalSettings()`로 구독 알람도 따라감. '구독 주소 새로 만들기'를 누르면 예전 주소는 404.
 - 서비스워커는 `/cal/`을 캐시하지 않음. 시험: `node docs/tools/calendar-live.js`(실제 서버).
+
+## 로그인 화면 로고 애니메이션 (v59)
+- 로고를 사람·선물상자·왼쪽 날개·오른쪽 날개 4장(logo-person/box/lw/rw.webp, 남색)으로 나눠 겹쳐 놓음.
+- CSS만으로 움직임: 날개는 0.3초마다 파닥임, 상자는 2.4초 주기로 오른쪽 위로 날아가 사라졌다가 손 위에 다시 나타남.
+- 움직임 줄이기 설정을 켠 기기에선 멈춰 있음. 앱 안 상단 로고(logo-mark.png)는 그대로.

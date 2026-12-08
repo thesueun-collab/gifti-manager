@@ -253,7 +253,18 @@ dialog::backdrop{background:#0008}
   /* 배경 그림: 위쪽·아래쪽은 그대로, 별 없는 가운데 띠만 화면 높이에 맞게 늘림 */
   background:url(login-top.webp) center top/var(--bw) auto no-repeat,url(login-bot.webp) center bottom/var(--bw) auto no-repeat,url(login-mid.webp) center top/var(--bw) auto repeat-y,#FFF7F4;background-attachment:local}
 .auth-box{position:relative;width:100%;max-width:340px;margin:auto;text-align:center}
-.auth-logo{display:block;width:64px;height:64px;margin:0 auto 8px;background:#1A4862;-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
+.auth-logo{position:relative;display:block;width:72px;height:68px;margin:0 auto 8px}
+.auth-logo i{position:absolute;inset:0;background:center/100% 100% no-repeat}
+.auth-logo .lp{background-image:url(logo-person.webp)}
+.auth-logo .lg{animation:giftfly 2.4s ease-in-out infinite}
+.auth-logo .lb{background-image:url(logo-box.webp)}
+.auth-logo .ll{background-image:url(logo-lw.webp);transform-origin:52% 19%;animation:wingl .3s ease-in-out infinite alternate}
+.auth-logo .lr{background-image:url(logo-rw.webp);transform-origin:78% 22%;animation:wingr .3s ease-in-out infinite alternate}
+/* 선물상자가 날갯짓하며 오른쪽 위로 날아가 사라졌다가 손 위로 다시 나타남 */
+@keyframes giftfly{0%{transform:none;opacity:1}38%{transform:translate(16%,-26%) scale(.85);opacity:0}46%{transform:translate(-3%,5%);opacity:0}70%,100%{transform:none;opacity:1}}
+@keyframes wingl{from{transform:rotate(14deg)}to{transform:rotate(-16deg)}}
+@keyframes wingr{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@media (prefers-reduced-motion:reduce){.auth-logo *{animation:none!important}}
 @font-face{font-family:HanGulim;src:url(fonts/HanGulim-Bold-title.woff2) format('woff2');font-display:swap} /* 한굴림체 Bold(OFL), 제목 글자만 */
 .auth-box h2{margin:0 0 6px;font-family:HanGulim,sans-serif;font-size:min(1.22rem,5vw);font-weight:400;white-space:nowrap;color:#1A4862}
 .auth-sub{margin:0 0 18px;color:#4F5F66;font-size:.92rem;line-height:1.5;word-break:keep-all}
@@ -478,7 +489,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
 <div class="authview" id="authView" hidden>
   <div class="auth-box">
-    <span class="auth-logo" aria-hidden="true"></span>
+    <span class="auth-logo" aria-hidden="true"><i class="lp"></i><i class="lg"><i class="ll"></i><i class="lr"></i><i class="lb"></i></i></span>
     <h2>나만의 기프티콘 매니저</h2>
     <p class="auth-sub">이메일로 계정을 만들면<br>어느 휴대폰·브라우저에서든 내 기프티콘을 볼 수 있어요</p>
     <div class="auth-seg" id="authSeg"><button type="button" data-mode="up" class="on">처음이에요</button><button type="button" data-mode="in">계정이 있어요</button></div>
