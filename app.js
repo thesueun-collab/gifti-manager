@@ -894,11 +894,18 @@ function loadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 }
 let ocrProgress = () => {};
+// 한국어만 읽음: 'kor+eng'로 같이 읽으면 한글을 영어로 착각해서(팔도)왕뚜껑 → 'EEE') 상품명을 거의 못 읽음.
+// 영어 브랜드(CU 등)는 브랜드를 못 찾았을 때만 영어 전용(getEngWorker)으로 한 번 더 읽어서 찾음
+let engP = null;
+function getEngWorker() {
+  if (!engP) engP = getWorker().then(() => Tesseract.createWorker('eng', 1)).catch(err => { engP = null; throw err; });
+  return engP;
+}
 function getWorker() {
   if (!workerP) {
     workerP = (async () => {
       if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-      return Tesseract.createWorker('kor+eng', 1, {
+      return Tesseract.createWorker('kor', 1, {
         logger: m => { if (m.status === 'recognizing text') ocrProgress(m.progress); },
       });
     })().catch(err => { workerP = null; throw err; });
@@ -965,14 +972,31 @@ async function readGifticon(file, onRetry) {
     if (onRetry) onRetry();
     const r2 = await read(OCR_RETRY_W);
     // 두 번째(더 큰 이미지)가 찾은 브랜드·금액이 더 믿을 만함, 나머지는 처음 값 우선
-    const keep = Object.fromEntries(Object.entries(r).filter(([k, v]) => v && !((k === 'brand' && findBrand(r2.brand) && !findBrand(r.brand)) || (k === 'name' && r2.name && !findBrand(r.brand)))));
+    const keep = Object.fromEntries(Object.entries(r).filter(([k, v]) => v && !((k === 'brand' && findBrand(r2.brand) && !findBrand(r.brand)) || (k === 'name' && r2.name && !findBrand(r.brand) && (r2.nr || 0) >= (r.nr || 0)))));
     r = { ...r2, ...keep, retried: true };
+  }
+  // 브랜드를 못 찾았으면 영어 전용으로 읽어서 브랜드만 찾기(CU·GS25 같은 영문 로고·글자)
+  if (!r.brand || !findBrand(r.brand)) {
+    try {
+      const ew = await getEngWorker();
+      const { data } = await ew.recognize(await shrink(file, OCR_RETRY_W));
+      const re = parseGifticon(data.text, null);
+      if (re.brand && findBrand(re.brand)) r.brand = re.brand;
+      else {
+        // 영어 모드는 CU 로고를 소문자 'cu'로 읽기도 함 → 또렷하게 읽힌 줄만 대문자로 바꿔 다시 찾기
+        const up = (data.lines || []).filter(l => l.confidence >= 60).map(l => l.text.toUpperCase()).join('\n');
+        const fb = up && findBrand(up);
+        if (fb) r.brand = fb[0];
+      }
+      for (const k of ['expiry', 'code']) if (!r[k] && re[k]) r[k] = re[k];
+    } catch (e) { /* 영어 읽기 실패는 무시 */ }
   }
   // 그래도 상품명·금액이 없으면(금액권 카드 등) 흩어진 글자 모드로 한 번 더 읽고 빈 칸만 채움
   if (!r.name || (r.amountHint && !r.face)) {
     const r3 = await read(OCR_W, '11');
     for (const k of Object.keys(r3)) if (!r[k] && r3[k]) r[k] = r3[k];
   }
+  delete r.nr;
   return r;
 }
 async function runOCR(file) {
@@ -1061,9 +1085,12 @@ function parseGifticon(raw, ocrLines) {
   // 1) 브랜드: 교환처/사용처 라벨 → [브랜드] 상품명 → 글 전체에서 아는 브랜드 찾기
   const lb = labelVal(LBL_BRAND);
   const bracket = lines.map(l => l.match(/^\s*[\[【]\s*([^\]】]{1,16})\s*[\]】]\s*(.{2,})$/)).find(Boolean);
-  if (lb) res.brand = (findBrand(lb) || [lb])[0];
+  // 라벨 값이 아는 브랜드가 아니면(교환처 글자를 못 읽어 다음 줄 '유효기간 2027년…'을 가져온 경우 등) 글 전체에서 먼저 찾고, 없을 때만 그대로 씀
+  const lbOk = lb && !/\d{3,}|기간|번호|[년월일]\s*$/.test(lb);
+  if (lb && findBrand(lb)) res.brand = findBrand(lb)[0];
   else if (bracket) res.brand = (findBrand(bracket[1]) || [cleanVal(bracket[1])])[0];
   else for (const [name, rx] of BRANDS) if (rx.test(text) || rx.test(flat)) { res.brand = name; break; }
+  if (!res.brand && lbOk) res.brand = lb;
 
   // 카카오톡 선물하기 교환권이나 '연장' 안내가 있으면 연장 가능으로 표시
   if (/연장/.test(flat) || /카카오톡선물|kakaotalk|선물하기/i.test(flat)) res.extendable = true;
@@ -1104,8 +1131,9 @@ function parseGifticon(raw, ocrLines) {
     return t.replace(/[|_{}<>]/g, '').replace(/\s+/g, ' ').trim() || n.trim();
   };
 
-  let name = labelVal(LBL_NAME);
-  if (!name && bracket) name = bracket[2];
+  // nr: 상품명을 얼마나 확실한 방법으로 찾았는지(라벨 5 > 괄호 4 > 브랜드 아래 3 > 바코드 위 2 > 큰 글씨 1). 두 번 읽은 결과를 합칠 때 씀
+  let name = labelVal(LBL_NAME), nr = name ? 5 : 0;
+  if (!name && bracket) { name = bracket[2]; nr = 4; }
   if (!name && ocrLines && ocrLines.length) {
     const all = ocrLines.map(l => ({ t: fix((l.text || '').normalize('NFKC')), h: l.bbox.y1 - l.bbox.y0, y0: l.bbox.y0, y1: l.bbox.y1, c: l.confidence }));
     // 그림을 글자로 잘못 읽은 줄(신뢰도 낮음, 한글 없이 짧은 영문)은 버림
@@ -1117,10 +1145,18 @@ function parseGifticon(raw, ocrLines) {
     // (브랜드 줄 오른쪽 로고 때문에 줄 높이가 커져 상품명 줄과 살짝 겹칠 수 있음 → 브랜드 줄 가운데보다 아래면 인정)
     const below = bi >= 0 && L.find(l => l.y0 > all[bi].y0 + all[bi].h * 0.4 && l.y0 - all[bi].y1 < all[bi].h * 2.5);
     // ② 가장 큰 글씨 줄
-    const top = below || (L.length ? L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a)) : null);
+    // ② 바코드 번호 줄 바로 위의 한글 줄(카톡 선물하기·기프티쇼는 '브랜드 → 상품명 → 바코드' 순서). 신뢰도는 낮게 나와도 씀
+    const ci = res.code ? all.findIndex(l => l.t.replace(/\D/g, '').includes(res.code.slice(0, 8))) : -1;
+    let aboveCode = null;
+    if (ci > 0) for (let j = ci - 1; j >= 0 && all[ci].y0 - all[j].y1 < all[ci].h * 8; j--) {
+      const t = all[j].t, ko = (t.match(/[가-힣]/g) || []).length;
+      if (good(t) && ko >= 2 && ko / t.replace(/[\s()\[\]\d.,+]/g, '').length >= 0.6) { aboveCode = all[j]; break; }
+    }
+    // ③ 가장 큰 글씨 줄
+    const top = below || aboveCode || (L.length ? L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a)) : null);
     if (top) {
       const i = L.indexOf(top), nx = L[i + 1];
-      name = top.t;
+      name = top.t; nr = top === below ? 3 : top === aboveCode ? 2 : 1;
       if (nx && nx.y0 - top.y1 < top.h * 0.8 && Math.abs(nx.h - top.h) < top.h * 0.2 && (name + nx.t).length <= 40) name += ' ' + nx.t;
     }
   }
@@ -1139,7 +1175,7 @@ function parseGifticon(raw, ocrLines) {
     .replace(/(?<![\d.])(\d{2,4}?)\s*(?:[4Mm1IN\\|/]{1,2}\s*[LlＬㄴ]|[4M1]{1,2}[\\|/]?(?=\s*$)|[LlＬㄴ](?=\s*$|[^A-Za-z]))(?![A-Za-z가-힣\d])/, (m, n) => (+n % 10 === 0 && +n >= 50 && +n <= 2000 ? `${n}ML` : m))
     .replace(/(\d{2,4})\s*(?:m\s*l|M\s*L)\b/i, '$1ML');
   if (name && onlyBrand(name)) name = ''; // 'COMPOSE COFFEE'처럼 브랜드 이름뿐이면 상품명 아님
-  if (name) res.name = stripBrand(name);
+  if (name) { res.name = stripBrand(name); res.nr = nr; }
   return res;
 }
 
