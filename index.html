@@ -70,6 +70,10 @@ header h1 small{display:block;margin-top:4px;font-size:.8rem;font-weight:400;opa
 .btn{border:0;border-radius:0;padding:11px 16px;font-weight:700;background:var(--soft);color:var(--accent-d)}
 .btn.pri{background:var(--accent);color:var(--on-accent)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+/* 계정 버튼: 알약 모양, 두 버튼 같은 크기(색은 그대로) */
+.accbtns{display:flex;gap:8px}
+.btns.accbtns .btn{flex:1 1 0;min-width:0;border-radius:999px;border:1px solid transparent}
+.accbtns .btn.ghost{border-color:var(--line)}
 .btn.danger{background:transparent;color:var(--red);border:1px solid var(--line)}
 .btn.wide{width:100%}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -456,7 +460,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <div id="accIn" hidden>
         <p><b id="accEmail"></b>(으)로 로그인했어요</p>
         <p class="hint accsync"><span id="accSyncAt"></span><button class="syncic" id="accSyncNow" type="button" aria-label="새로고침" title="새로고침"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/><path d="M20 3v6h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></button></p>
-        <div class="btns" style="margin-top:8px">
+        <div class="btns accbtns" style="margin-top:8px">
           <button class="btn" id="accPw">비밀번호 바꾸기</button>
           <button class="btn ghost" id="accOut">로그아웃</button>
         </div>
