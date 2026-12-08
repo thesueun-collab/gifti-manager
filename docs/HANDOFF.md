@@ -147,3 +147,15 @@ node real-samples.js
 - 교환처 라벨 값이 아는 브랜드가 아니고 날짜·번호처럼 보이면 브랜드로 쓰지 않음(이전엔 '유효기간 2027년…'이 브랜드로 들어감).
 - 마지막 글자(껑→검/뚱)처럼 흐린 받침 글자는 여전히 틀릴 수 있음 → 사용자가 고쳐 써야 함.
 - (v86) 두 줄로 나뉜 상품명 잇기(바코드 위 줄이면 그 윗줄도 붙임), 스타벅스 사이즈 T를 ㅣ·ㅜ·ㅠ·1로 읽으면 T로 바꿈, 이름 오른쪽 로고 조각('45'·'[1'·'_차#'·'**') 버림. 교환처·유효기간 같은 라벨 줄은 오른쪽 값이 짧아도 지우지 않음.
+
+## AI 사진 읽기(제미나이) + 종이 쿠폰 (v87)
+- 로그인한 사람: 사진 → 휴대폰에서 바코드 해독(zxing-wasm, jsdelivr) → **바코드 막대·번호 줄만 검게 칠한** JPEG(900px)를
+  서버 함수 `read-gifticon`(Supabase)로 보냄 → 제미나이가 브랜드·상품명·유효기간·금액·연장가능·종이쿠폰 여부를 JSON으로 돌려줌.
+  바코드 번호는 휴대폰에서 읽은 값만 씀(밖으로 안 나감).
+- 실패(로그인 안 함·하루 한도·제미나이 바쁨·인터넷 없음)하면 예전 휴대폰 글자 인식(Tesseract, readGifticon)으로 읽음.
+- 서버: `supabase/functions/read-gifticon` (verify_jwt false, 함수 안에서 사용자 토큰 확인). 키는 Supabase 비밀값 `GEMINI_API_KEY`(AQ. 형식, AI Studio).
+  모델 gemini-flash-lite-latest → 바쁘면(429·503) gemini-3.5-flash-lite → gemini-flash-latest. thinkingLevel minimal.
+- 하루 한도 30장/사람(한국 날짜): 표 `ai_usage` + 함수 `ai_take`(service role만). migrations/20261209_ai_usage.sql. 실패하면 사용량 되돌림.
+- 종이 쿠폰: 추가 시트에 '📷 종이 쿠폰 사진 찍기'(카메라 바로 열기, capture=environment). AI가 kind=paper로 보면 `item.paper=true` → 카드에 '종이쿠폰' 표시.
+  연도 없는 날짜('~3/31')는 오늘 이후 가장 가까운 날짜로.
+- 무료 단계(결제 미연결)에서는 구글이 보낸 사진을 서비스 개선에 쓸 수 있음 → 남들에게 배포 전 AI Studio에서 결제 연결 권장.

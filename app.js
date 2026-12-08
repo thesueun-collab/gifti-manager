@@ -162,7 +162,7 @@ function cardHTML(it) {
     return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
       <span class="dd ${dd.cls}">${dd.txt}</span>${it.folder ? `<span class="fam">📁 ${esc(folderName(it.folder))}${it.sharedBy ? ' · ' + esc(it.sharedBy) : ''}</span>` : ''}
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
-      <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
+      <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}${it.paper ? '<span class="paper-mini">종이쿠폰</span>' : ''}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
       ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : it.price ? `<div class="pr-mini">${won(it.price)}</div>` : ''}
       <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
@@ -751,6 +751,9 @@ $('#fab').onclick = () => $('#addSheet').showModal();
 $('#addCancel').onclick = () => $('#addSheet').close();
 $('#addPhoto').onclick = () => { $('#addSheet').close(); $('#file').click(); };
 $('#addManual').onclick = () => { $('#addSheet').close(); openEdit(null); };
+// 종이 쿠폰: 카메라로 바로 찍기(찍은 사진은 종이 쿠폰으로 표시)
+$('#addCamera').onclick = () => { $('#addSheet').close(); $('#cam').click(); };
+$('#cam').addEventListener('change', e => { const fs = [...e.target.files]; fs.forEach(f => (f.__paper = true)); addFiles(fs); e.target.value = ''; });
 // 복사한 사진 붙여넣기(휴대폰엔 붙여넣을 칸이 없어서 버튼으로)
 if (navigator.clipboard?.read) $('#addPaste').hidden = false;
 $('#addPaste').onclick = async () => {
@@ -810,6 +813,7 @@ function nextInQueue() {
 function openEdit(item, file, original) {
   editing = item ? { ...item } : { id: uid(), createdAt: Date.now(), used: false, image: file || null };
   const isNew = !item;
+  if (isNew && original && original.__paper) editing.paper = true;
   $('#editTitle').textContent = isNew ? (queue.length ? `기프티콘 등록 (남은 사진 ${queue.length}장)` : '기프티콘 등록') : '기프티콘 수정';
   $('#fExpiry').value = editing.expiry || '';
   $('#fBrand').value = editing.brand || '';
@@ -893,6 +897,74 @@ let workerP = null;
 function loadScript(src) {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 }
+/* ───────── AI 사진 읽기 (로그인 시) ─────────
+   1) 휴대폰에서 바코드 무늬를 직접 해독(zxing) → 바코드 번호는 여기서 얻음(밖으로 안 나감)
+   2) 바코드 막대와 바로 아래 번호 줄을 검게 칠한 사진을 서버(read-gifticon → 제미나이)로 보내 브랜드·상품명·유효기간·금액을 받음
+   3) 로그인 안 했거나 실패하면 예전처럼 휴대폰 글자 인식(readGifticon)으로 읽음 */
+const ZX = 'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist';
+let zxP = null;
+function loadZXing() {
+  if (!zxP) zxP = loadScript(`${ZX}/iife/reader/index.js`).then(() => {
+    ZXingWASM.prepareZXingModule({ overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? `${ZX}/reader/${path}` : prefix + path) } });
+    return ZXingWASM;
+  }).catch(err => { zxP = null; throw err; });
+  return zxP;
+}
+const AI_W = 900;
+// 사진을 AI_W 너비로 줄이고, 바코드를 찾아 번호를 읽은 뒤 그 부분을 가린 JPEG(base64)를 만듦
+async function maskPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const r = Math.min(1, AI_W / bmp.width, 2400 / bmp.height);
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(bmp, 0, 0, c.width, c.height);
+  const W = c.width, H = c.height;
+  const im = x.getImageData(0, 0, W, H), d = im.data;
+  let found = [];
+  try {
+    const zx = await loadZXing();
+    found = (await zx.readBarcodes(im, { formats: ['Linear-Codes', 'QRCode', 'DataMatrix', 'PDF417', 'Aztec'], tryHarder: true, maxNumberOfSymbols: 4 })).filter(b => b.isValid && b.text);
+  } catch (e) { console.warn('barcode', e); }
+  // 한 줄에서 밝음↔어두움이 바뀌는 횟수(바코드 막대 줄은 아주 많음)
+  const dark = (px, py) => { const i = (py * W + px) * 4; return d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 128; };
+  const trans = (py, x0, x1) => { let n = 0, p = dark(x0, py); for (let px = x0 + 1; px < x1; px++) { const q = dark(px, py); if (q !== p) { n++; p = q; } } return n; };
+  x.fillStyle = '#000';
+  for (const b of found) {
+    const P = b.position, xs = [P.topLeft.x, P.topRight.x, P.bottomLeft.x, P.bottomRight.x], ys = [P.topLeft.y, P.topRight.y, P.bottomLeft.y, P.bottomRight.y];
+    let x0 = Math.max(0, Math.min(...xs) | 0), x1 = Math.min(W - 1, Math.max(...xs) | 0), y0 = Math.max(0, Math.min(...ys) | 0), y1 = Math.min(H - 1, Math.max(...ys) | 0);
+    if (/QR|Matrix|Aztec/i.test(b.format) || y1 - y0 > 40) {
+      // 2차원 코드(또는 위치가 넓게 잡힌 경우): 그 네모 + 아래 번호 줄
+      const pad = Math.max(8, (x1 - x0) * 0.06);
+      x.fillRect(x0 - pad, y0 - pad, x1 - x0 + pad * 2, (y1 - y0) * 1.35 + pad * 2);
+    } else if (x1 > x0) {
+      // 1차원 바코드: 위치가 한 줄로만 잡혀서, 막대가 이어지는 위아래까지 넓힘
+      const y = (y0 + y1) >> 1, need = Math.max(12, trans(y, x0, x1) >> 1);
+      let top = y, bot = y;
+      while (top > 0 && trans(top - 1, x0, x1) >= need) top--;
+      while (bot < H - 1 && trans(bot + 1, x0, x1) >= need) bot++;
+      const bh = bot - top;
+      x.fillRect(x0 - 12, top - 4, x1 - x0 + 24, bh + 4 + Math.max(30, bh * 0.45));
+    }
+  }
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+  const b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  const code = (found.find(b => !/QR|Matrix|Aztec/i.test(b.format)) || found[0] || {}).text || '';
+  return { b64, code: code.replace(/\s/g, '').slice(0, 40) };
+}
+async function readWithAI(file) {
+  const { b64, code } = await maskPhoto(file);
+  const j = await ACC.readPhoto(b64);
+  let name = j.name || '';
+  if (j.brand && name.startsWith(j.brand + ' ')) name = name.slice(j.brand.length + 1);
+  return {
+    ai: true, left: j.left, paper: j.kind === 'paper',
+    brand: (findBrand(j.brand) || [j.brand])[0] || '', name, expiry: j.expiry || '', code,
+    face: j.isAmount && j.amount ? j.amount : 0, extendable: !!j.extendable,
+  };
+}
+
 let ocrProgress = () => {};
 // 한국어만 읽음: 'kor+eng'로 같이 읽으면 한글을 영어로 착각해서(팔도)왕뚜껑 → 'EEE') 상품명을 거의 못 읽음.
 // 영어 브랜드(CU 등)는 브랜드를 못 찾았을 때만 영어 전용(getEngWorker)으로 한 번 더 읽어서 찾음
@@ -1005,8 +1077,20 @@ async function runOCR(file) {
   msg.textContent = '🔎 사진에서 글자 읽는 중… (처음엔 10초쯤 걸려요)';
   ocrProgress = p => { if (token === ocrToken) msg.textContent = `🔎 사진에서 글자 읽는 중… ${Math.round(p * 100)}%`; };
   try {
-    const r = await readGifticon(file, () => { if (token === ocrToken) msg.textContent = '🔎 조금 더 자세히 읽는 중…'; });
+    let r = null, why = '';
+    if (ACC.signedIn() && navigator.onLine !== false) {
+      msg.textContent = '✨ AI가 사진을 읽는 중… (바코드는 가리고 보내요)';
+      try { r = await readWithAI(file); }
+      catch (e) {
+        console.warn('AI 읽기 실패', e);
+        why = e.kind === 'limit' ? '오늘 AI 읽기 30장을 다 써서' : '';
+        if (token === ocrToken) msg.textContent = '🔎 사진에서 글자 읽는 중…';
+      }
+    }
     if (token !== ocrToken) return;
+    if (!r) r = await readGifticon(file, () => { if (token === ocrToken) msg.textContent = '🔎 조금 더 자세히 읽는 중…'; });
+    if (token !== ocrToken) return;
+    if (r.paper) editing.paper = true;
     const filled = [];
     if (r.expiry && !$('#fExpiry').value) { $('#fExpiry').value = r.expiry; filled.push('유효기간'); }
     if (r.brand && !$('#fBrand').value) { $('#fBrand').value = r.brand; filled.push('브랜드'); }
@@ -1020,9 +1104,12 @@ async function runOCR(file) {
     findPrice(false);
     msg.className = filled.length ? 'ocr ok' : 'ocr';
     msg.textContent = filled.length
-      ? `✨ 자동으로 채웠어요 (${filled.join('·')}). 맞는지 확인해 주세요.`
+      ? `✨ ${r.ai ? 'AI가 ' : ''}자동으로 채웠어요 (${filled.join('·')}). 맞는지 확인해 주세요.`
       : '글자를 찾지 못했어요. 직접 입력해 주세요.';
     if (!r.expiry) msg.textContent += ' (유효기간은 직접 넣어주세요)';
+    if (why) msg.textContent += ` · ${why} 휴대폰 인식으로 읽었어요`;
+    else if (r.ai && r.left <= 5) msg.textContent += ` · 오늘 AI 읽기 ${r.left}장 남음`;
+    else if (!r.ai && !ACC.signedIn()) msg.textContent += ' · 로그인하면 AI가 더 정확하게 읽어요';
   } catch (err) {
     console.error(err);
     if (token === ocrToken) msg.textContent = '자동 읽기를 못 했어요 (인터넷 연결 확인). 직접 입력해 주세요.';

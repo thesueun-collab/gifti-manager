@@ -333,6 +333,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 .memo{white-space:pre-wrap;background:var(--card);border-radius:0;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line)}
 .ext-tag{font-size:.75rem;font-weight:700;color:var(--accent-d);background:var(--soft);border-radius:0;padding:2px 8px}
 .ext-box{margin-bottom:12px}.ext-box .hint{margin:6px 2px 0}
+.paper-mini{display:inline-block;font-size:.7rem;font-weight:700;padding:1px 6px;margin-left:4px;border-radius:6px;background:var(--soft);color:var(--accent-d);vertical-align:1px}
 .amt-mini{font-size:.8rem;color:var(--accent-d);margin-top:2px}.amt-mini b{font-size:.9rem}
 .det-p{margin:2px 0 6px;font-size:1rem;font-weight:700;color:var(--accent-d)}
 .pr-mini{font-size:.8rem;color:var(--sub);margin-top:2px}
@@ -554,6 +555,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
 <button class="fab" id="fab" aria-label="기프티콘 추가">＋</button>
 <input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
 
 <nav class="tabs"><div class="wrap">
   <button data-tab="list" class="on"><i>🎁</i>보관함</button>
@@ -564,11 +566,12 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 
 <!-- 추가 방법 선택 -->
 <dialog id="addSheet" class="sheet">
-  <h3>기프티콘 추가</h3>
+  <h3>기프티콘·쿠폰 추가</h3>
   <button class="btn pri wide" id="addPhoto">🖼️ 캡처·다운로드한 사진 올리기</button>
+  <button class="btn wide" id="addCamera">📷 종이 쿠폰 사진 찍기</button>
   <button class="btn wide" id="addPaste" hidden>📋 복사한 사진 붙여넣기</button>
   <button class="btn wide" id="addManual">✏️ 사진 없이 직접 입력</button>
-  <p class="hint">사진을 올리면 브랜드·유효기간·바코드 번호를 자동으로 읽어서 채워드려요. 여러 장도 한 번에 올릴 수 있어요.<br>사진첩에서 사진을 길게 눌러 <b>복사</b>한 뒤 <b>붙여넣기</b>로도 넣을 수 있어요.</p>
+  <p class="hint">사진을 올리면 브랜드·유효기간·바코드 번호를 자동으로 읽어서 채워드려요. 여러 장도 한 번에 올릴 수 있어요.<br>가게에서 받은 <b>종이 쿠폰</b>도 찍어 두면 유효기간을 챙겨드려요.<br>사진첩에서 사진을 길게 눌러 <b>복사</b>한 뒤 <b>붙여넣기</b>로도 넣을 수 있어요.</p>
   <p class="addtip">💡 카톡 선물하기 교환권은 캡처보단 <b>다운로드해서 저장</b>하는 걸 추천드려요! 그래야 제가 유효기간을 한눈에 볼 수 있어요.</p>
   <button class="btn ghost wide" id="addCancel">닫기</button>
 </dialog>

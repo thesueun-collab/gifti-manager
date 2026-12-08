@@ -232,6 +232,21 @@ const ACC = (() => {
     if (!r.ok) throw fail(j, r.status);
     return j && j.price ? j.price : null;
   }
+  // AI 사진 읽기(로그인한 사람만, 하루 30장) — b64: 바코드를 가린 JPEG
+  // 실패하면 kind가 붙은 오류: 'signin'(로그인 필요) · 'limit'(오늘 다 씀) · 'busy'(제미나이 바쁨) 등
+  async function readPhoto(b64) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch(`${BASE}/functions/v1/read-gifticon`, {
+        method: 'POST', signal: ctl.signal,
+        headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: b64, mime: 'image/jpeg' }),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw Object.assign(new Error((j && j.error) || 'http_' + r.status), { kind: (j && j.error) || 'http' });
+      return j;
+    } finally { clearTimeout(tm); }
+  }
   async function pushTest() {
     const r = await fetch(`${BASE}/functions/v1/push`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: '{}' });
     const j = await r.json().catch(() => null);
@@ -244,5 +259,5 @@ const ACC = (() => {
   const calToken = (renew, settings) => rpc('cal_token', { p_new: !!renew, p_days: settings ? settings.days : null, p_hour: settings ? settings.hour : null });
 
   return { load, signedIn, email, signUp, signIn, signOut, recover, setPassword, fromLink, push, pushDelete, pushMeta, sync, deleteAccount,
-    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price };
+    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price, readPhoto };
 })();
