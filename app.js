@@ -65,7 +65,7 @@ const BRAND_DB = [
   ['하삼동커피', /하삼동/, 'cafe'], ['달콤커피', /달콤\s*커피/, 'cafe'], ['테라로사', /테라로사/, 'cafe'], ['아티제', /아티제|artisee/i, 'cafe'],
   ['카페봄봄', /카페\s*봄봄/, 'cafe'], ['요거프레소', /요거프레소/, 'cafe'], ['셀렉토커피', /셀렉토/, 'cafe'],
   // 디저트·베이커리
-  ['배스킨라빈스', /배스킨|베스킨|baskin/i, 'dessert'], ['던킨', /던킨|dunkin/i, 'dessert'], ['파리바게뜨', /파리\s*바게/, 'dessert'],
+  ['배스킨라빈스', /배스킨|베스킨|스킨\s*라빈스|라빈스|baskin/i, 'dessert'], ['던킨', /던킨|dunkin/i, 'dessert'], ['파리바게뜨', /파리\s*바게/, 'dessert'],
   ['뚜레쥬르', /뚜레쥬르|tous\s*les\s*jours/i, 'dessert'], ['설빙', /설빙/, 'dessert'], ['크리스피크림', /크리스피\s*크림|krispy/i, 'dessert'],
   ['노티드', /노티드|knotted/i, 'dessert'], ['성심당', /성심당/, 'dessert'], ['하겐다즈', /하겐다즈|haagen/i, 'dessert'],
   ['나뚜루', /나뚜루/, 'dessert'], ['요아정', /요아정|요거트\s*아이스크림의\s*정석/, 'dessert'], ['디저트39', /디저트\s*39/, 'dessert'],
@@ -1046,11 +1046,13 @@ function parseGifticon(raw, ocrLines) {
   if (!name && ocrLines && ocrLines.length) {
     const all = ocrLines.map(l => ({ t: fix((l.text || '').normalize('NFKC')), h: l.bbox.y1 - l.bbox.y0, y0: l.bbox.y0, y1: l.bbox.y1, c: l.confidence }));
     // 그림을 글자로 잘못 읽은 줄(신뢰도 낮음, 한글 없이 짧은 영문)은 버림
-    const real = l => l.c >= 70 && ((l.t.match(/[가-힣]/g) || []).length >= 2 || (l.t.match(/[A-Za-z]/g) || []).length >= 4);
+    // 한글이 3자 이상이면 휴대폰에서 신뢰도가 좀 낮게 나와도 후보로 둠(그래야 로고 조각 'Lom' 같은 걸 고르지 않음)
+    const real = l => { const ko = (l.t.match(/[가-힣]/g) || []).length; return (l.c >= 70 && (ko >= 2 || (l.t.match(/[A-Za-z]/g) || []).length >= 4)) || (l.c >= 40 && ko >= 3 && ko / l.t.replace(/\s/g, '').length >= 0.7); };
     const L = all.filter(l => good(l.t) && real(l));
     // ① 브랜드만 있는 줄 바로 아래 줄 (기프티쇼·카카오톡 모두 '브랜드 → 상품명' 순서)
     const bi = brandRx ? all.findIndex(l => l.c >= 50 && onlyBrand(l.t)) : -1;
-    const below = bi >= 0 && L.find(l => l.y0 >= all[bi].y1 - 2 && l.y0 - all[bi].y1 < all[bi].h * 2.5);
+    // (브랜드 줄 오른쪽 로고 때문에 줄 높이가 커져 상품명 줄과 살짝 겹칠 수 있음 → 브랜드 줄 가운데보다 아래면 인정)
+    const below = bi >= 0 && L.find(l => l.y0 > all[bi].y0 + all[bi].h * 0.4 && l.y0 - all[bi].y1 < all[bi].h * 2.5);
     // ② 가장 큰 글씨 줄
     const top = below || (L.length ? L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a)) : null);
     if (top) {
@@ -1059,7 +1061,9 @@ function parseGifticon(raw, ocrLines) {
       if (nx && nx.y0 - top.y1 < top.h * 0.8 && Math.abs(nx.h - top.h) < top.h * 0.2 && (name + nx.t).length <= 40) name += ' ' + nx.t;
     }
   }
-  if (!name) name = lines.find(good) || '';
+  // 마지막 수단: 한글 있는 줄 먼저, 영문만 있는 줄은 4글자 이상일 때만(로고를 잘못 읽은 'Lom'·'Bol' 같은 조각 제외)
+  if (!name) name = lines.find(l => good(l) && /[가-힣]{2,}/.test(l)) || lines.find(l => good(l) && /[A-Za-z]{4,}/.test(l)) || '';
+  if (name && !/[가-힣]/.test(name) && (name.match(/[A-Za-z]/g) || []).length < 4) name = '';
   // 굵은 영문을 숫자로 잘못 읽는 흔한 경우 바로잡기: (106)·(06)·([06)·(1CE) → (ICE), (H0T) → (HOT)
   // 사파리처럼 사진을 거칠게 줄이면 I가 빠지거나 [ 로 읽혀서, 괄호 속 2~3글자를 모양으로 봄
   const ICE_RX = /^[1Il|!\[\]]?[0OoCcGgDQ(][6EeFfGg8&3]$/, HOT_RX = /^[HhNn#][0OoDQ][Tt7]$/;
