@@ -1068,7 +1068,8 @@ function parseGifticon(raw, ocrLines) {
     .replace(/^\s*[1Il|][0OoCc][6Ee]\)?(?=\s*[가-힣])/, '(ICE)');
   if (name) name = name.replace(/^[^\p{L}\p{N}(\[【]+/u, '').replace(/\s*[ᅮㅜ]$/, ' T').replace(/[\u1100-\u11FF\u3131-\u318E](?![가-힣])/g, m => (m === 'ᅮ' || m === 'ㅜ' ? 'T' : '')).trim();
   // 용량 'ML'을 숫자·ㄴ으로 잘못 읽는 경우: 바나나우유2404L·2404ㄴ·2404 → 240ML
-  if (name) name = name.replace(/(\d{2,4})\s*(?:[4Mm1\\|]\s*[LlＬㄴ]|[4M](?=\s*$))(?![A-Za-z가-힣\d])/, (m, n) => (+n % 10 === 0 && +n >= 50 && +n <= 2000 ? `${n}ML` : m))
+  if (name) name = name.replace(/[\s\\|/_~`'".,:;]+$/, '')
+    .replace(/(?<![\d.])(\d{2,4}?)\s*(?:[4Mm1\\|/]\s*[LlＬㄴ]|[4M1][\\|/]?(?=\s*$)|[LlＬㄴ](?=\s*$|[^A-Za-z]))(?![A-Za-z가-힣\d])/, (m, n) => (+n % 10 === 0 && +n >= 50 && +n <= 2000 ? `${n}ML` : m))
     .replace(/(\d{2,4})\s*(?:m\s*l|M\s*L)\b/i, '$1ML');
   if (name && onlyBrand(name)) name = ''; // 'COMPOSE COFFEE'처럼 브랜드 이름뿐이면 상품명 아님
   if (name) res.name = stripBrand(name);
