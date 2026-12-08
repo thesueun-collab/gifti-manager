@@ -1404,7 +1404,8 @@ function setAuthMode(m) {
   $$('#authSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   $('#authGo').textContent = m === 'up' ? '가입하고 시작하기' : '로그인';
   $('#authPw').autocomplete = m === 'up' ? 'new-password' : 'current-password';
-  $('#authForgot').hidden = m !== 'in';
+  // 숨겨도 자리는 남겨서, 탭을 바꿔도 로고·입력칸 위치가 그대로 있게
+  $('#authForgot').style.visibility = m === 'in' ? '' : 'hidden';
   authMsg('');
 }
 function authMsg(t, err) { const p = $('#authMsg'); p.textContent = t; p.classList.toggle('err', !!err); }
