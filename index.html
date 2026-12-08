@@ -104,6 +104,9 @@ header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글�
 .famcode .icon{padding:0 9px;display:inline-grid;place-items:center}
 .famcode .icon.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.accsync{display:flex;align-items:center;gap:6px}
+.syncic{display:inline-grid;place-items:center;width:30px;height:30px;margin:-6px 0;padding:0;border:0;background:none;color:#1A4862;cursor:pointer}
+.syncic.spin svg{animation:spin .8s linear infinite}
 .fammem .me{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 /* 유리처럼 반짝이는 둥근 버튼 (진한 녹색, 갈무리11 굵게) */
 @font-face{font-family:"Galmuri11";font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
@@ -427,9 +430,8 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <h3>👤 계정</h3>
       <div id="accIn" hidden>
         <p><b id="accEmail"></b>(으)로 로그인했어요</p>
-        <p class="hint" id="accSyncAt"></p>
+        <p class="hint accsync"><span id="accSyncAt"></span><button class="syncic" id="accSyncNow" type="button" aria-label="새로고침" title="새로고침"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/><path d="M20 3v6h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg></button></p>
         <div class="btns" style="margin-top:8px">
-          <button class="btn" id="accSyncNow">지금 맞추기</button>
           <button class="btn" id="accPw">비밀번호 바꾸기</button>
           <button class="btn ghost" id="accOut">로그아웃</button>
         </div>

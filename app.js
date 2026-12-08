@@ -141,7 +141,7 @@ async function syncNow(quiet = true) {
     state.folders = await FAM.list();
     renderAccount();
     if (changed) { state.items = await GB.allItems(); render(); if (state.tab === 'cal') renderCal(); }
-    if (!quiet) toast(changed ? '새로 고쳤어요' : '이미 최신이에요');
+    if (!quiet) toast(changed ? '새로고침했어요' : '이미 최신이에요');
     if (state.tab === 'fam') renderFamily();
   } catch (e) { if (!quiet) toast('지금은 연결이 안 돼요. 나중에 다시 맞출게요'); }
   finally { syncing = false; }
@@ -1450,7 +1450,7 @@ $('#authForgot').onclick = async () => {
 };
 $('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); };
 $('#accLogin').onclick = () => showAuth('up');
-$('#accSyncNow').onclick = () => syncNow(false);
+$('#accSyncNow').onclick = async () => { const b = $('#accSyncNow'); b.classList.add('spin'); try { await syncNow(false); } finally { b.classList.remove('spin'); } };
 $('#accPw').onclick = () => { $('#pwNew').value = ''; $('#pwSheet').showModal(); };
 $('#pwCancel').onclick = () => $('#pwSheet').close();
 $('#pwSave').onclick = async () => {
@@ -1478,7 +1478,7 @@ async function renderAccount() {
   if (!on) return;
   $('#accEmail').textContent = ACC.email();
   const at = await GB.getMeta('accSince');
-  $('#accSyncAt').textContent = at ? `마지막으로 맞춘 시각 ${new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 맞추지 않았어요';
+  $('#accSyncAt').textContent = at ? `마지막 새로고침 ${new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 새로고침하지 않았어요';
 }
 
 (async function init() {
