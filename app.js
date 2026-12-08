@@ -711,6 +711,19 @@ $('#fab').onclick = () => $('#addSheet').showModal();
 $('#addCancel').onclick = () => $('#addSheet').close();
 $('#addPhoto').onclick = () => { $('#addSheet').close(); $('#file').click(); };
 $('#addManual').onclick = () => { $('#addSheet').close(); openEdit(null); };
+// 복사한 사진 붙여넣기(휴대폰엔 붙여넣을 칸이 없어서 버튼으로)
+if (navigator.clipboard?.read) $('#addPaste').hidden = false;
+$('#addPaste').onclick = async () => {
+  try {
+    const items = await navigator.clipboard.read(), files = [];
+    for (const it of items) {
+      const t = it.types.find(x => x.startsWith('image/'));
+      if (t) { const b = await it.getType(t); files.push(new File([b], `paste-${Date.now()}.${t.split('/')[1] || 'png'}`, { type: t })); }
+    }
+    if (!files.length) { toast('복사한 사진이 없어요. 사진첩에서 사진을 길게 눌러 복사해 주세요', 3000); return; }
+    $('#addSheet').close(); addFiles(files);
+  } catch (e) { toast('붙여넣기를 못 했어요. 사진을 다시 복사한 뒤 눌러주세요', 3000); }
+};
 $('#file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
 document.addEventListener('paste', e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
