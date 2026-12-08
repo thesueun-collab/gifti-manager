@@ -322,7 +322,7 @@ function renderCal() {
     return `<button class="li" data-id="${it.id}"><span class="t" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</span>
       <span class="x"><b>${esc(GB.label(it))}</b><small>${fmt(it.expiry)} · ${dd.txt}</small></span></button>`;
   }).join('');
-  $('#calDays').textContent = daysText();
+  const cd = $('#calDays'); if (cd) cd.textContent = daysText();
 }
 $('#cal').addEventListener('click', e => {
   const b = e.target.closest('[data-day]');
