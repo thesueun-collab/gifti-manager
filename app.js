@@ -342,6 +342,31 @@ $('#cal').addEventListener('click', e => {
 /* ───────── 크게 보기 (계산대 모드) ─────────
    흰 바탕에 바코드·QR을 크게. 이미지 칸과 아래 버튼 칸을 위아래로 나눠서 버튼이 바코드를 절대 가리지 않음.
    X 나가기 · 사용완료 토글(도장) · 이전/다음 · '사용완료하고 다음' 한 번에 → 창을 닫지 않고 여러 장 연속 사용 */
+// Code128 바코드 → SVG (숫자는 C세트로 촘촘하게, 글자가 섞이면 B세트)
+const C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+function code128Svg(text) {
+  const s = String(text);
+  const vals = [];
+  if (/^\d+$/.test(s) && s.length >= 2) {
+    const even = s.length - (s.length % 2);
+    vals.push(105);
+    for (let k = 0; k < even; k += 2) vals.push(+s.slice(k, k + 2));
+    if (even < s.length) { vals.push(100); vals.push(s.charCodeAt(even) - 32); }
+  } else {
+    vals.push(104);
+    for (const ch of s) { const c = ch.charCodeAt(0); if (c < 32 || c > 126) return ''; vals.push(c - 32); }
+  }
+  let sum = vals[0];
+  for (let k = 1; k < vals.length; k++) sum += vals[k] * k;
+  vals.push(sum % 103, 106);
+  let x = 10, bars = '';
+  for (const v of vals) {
+    const p = C128[v];
+    for (let k = 0; k < p.length; k++) { const w = +p[k]; if (k % 2 === 0) bars += `M${x} 0h${w}v1h-${w}z`; x += w; }
+  }
+  const W = x + 10;
+  return `<svg class="uv-bc" viewBox="0 0 ${W} 1" preserveAspectRatio="none" role="img" aria-label="바코드 ${s}"><path d="${bars}" fill="#000"/></svg>`;
+}
 let wakeLock = null;
 function openUseView(its, start = 0) {
   its = its.filter(Boolean);
@@ -356,6 +381,7 @@ function openUseView(its, start = 0) {
       <span class="uv-cnt"></span>
     </div>
     <div class="uv-stage">
+      <div class="uv-card"><div class="uv-cb"></div><div class="uv-cn"></div><div class="uv-bcw"></div><div class="uv-cd"></div></div>
       <img class="uv-img" alt="">
       <div class="uv-noimg"></div>
       <div class="uv-stamp" aria-hidden="true"><img src="star-patch.webp" alt=""><span>사용<br>완료</span></div>
@@ -380,10 +406,19 @@ function openUseView(its, start = 0) {
     $v('.uv-sub').innerHTML = `<i class="uv-dd ${dd.cls}">${dd.txt}</i>${it.isAmount ? ` 남은 금액 <b>${won(it.balance)}</b>` : ''}${it.folder ? ` · 📁 ${esc(folderName(it.folder))}` : ''}`;
     $v('.uv-cnt').textContent = its.length > 1 ? `${i + 1}/${its.length}` : '';
     const img = $v('.uv-img');
-    if (u) { img.src = u; img.hidden = false; $v('.uv-noimg').hidden = true; }
+    // 번호가 있으면 사진 대신 브랜드·상품명·바코드를 크게(사진은 '상세 보기'에서)
+    const bc = it.code ? code128Svg(it.code) : '';
+    $v('.uv-card').hidden = !bc;
+    if (bc) {
+      $v('.uv-cb').textContent = it.brand || '';
+      $v('.uv-cn').textContent = it.name || '';
+      $v('.uv-bcw').innerHTML = bc;
+      $v('.uv-cd').textContent = it.code.replace(/(\d{4})(?=\d)/g, '$1 ');
+      img.hidden = true; img.removeAttribute('src'); $v('.uv-noimg').hidden = true;
+    } else if (u) { img.src = u; img.hidden = false; $v('.uv-noimg').hidden = true; }
     else { img.hidden = true; img.removeAttribute('src'); $v('.uv-noimg').hidden = false; $v('.uv-noimg').innerHTML = `${catEmoji(it)}<small>저장된 사진이 없어요${it.code ? ' · 아래 번호를 보여주세요' : ''}</small>`; }
     $v('.uv-code').textContent = it.code ? it.code.replace(/(\d{4})(?=\d)/g, '$1 ') : '';
-    $v('.uv-code').hidden = !it.code;
+    $v('.uv-code').hidden = !it.code || !!bc;
     v.classList.toggle('used', !!it.used);
     $v('.uv-toggle').textContent = it.used ? '↩ 사용 취소' : '✓ 사용 완료';
     $v('.uv-toggle').classList.toggle('on', !!it.used);

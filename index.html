@@ -155,6 +155,14 @@ header h1 .ttl small{font-family:var(--pen);font-size:.8rem;white-space:normal} 
 /* 이미지 칸: 남는 높이를 모두 쓰고, 그림은 잘리지 않게 contain. 버튼 칸과 겹치지 않음 */
 .uv-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:8px;background:#fff;touch-action:pan-y}
 .uv-img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+/* 계산대 화면 카드: 브랜드·상품명·바코드(번호로 만든 Code128)를 크게 */
+.uv-card{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:0 4px}
+.uv-cb{font-size:1.05rem;color:#56636B;font-weight:600}
+.uv-cn{font-size:min(1.7rem,7vw);font-weight:800;line-height:1.25;color:#1A4862;word-break:keep-all;margin-bottom:14px}
+.uv-bcw{width:100%;height:min(26vh,170px);background:#fff}
+.uv-bc{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.uv-cd{font-size:min(1.6rem,6.6vw);font-weight:800;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:#000;margin-top:4px}
+.useview.used .uv-card{opacity:.45}
 .uv-noimg{display:grid;place-items:center;align-content:center;gap:10px;font-size:5rem;width:100%;height:100%;background:#fff}
 .uv-noimg small{font-size:.9rem;color:#56636B}
 /* 사용 완료: 가운데에 데님 별 패치 + 손글씨(베리려원) 굵게 */
