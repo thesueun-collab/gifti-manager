@@ -1043,7 +1043,8 @@ function parseGifticon(raw, ocrLines) {
   const fix = l => {
     // 이름 오른쪽 멀리 떨어진 로고를 글자로 잘못 읽은 조각(BR→'Bol', 'wt', '=' 등)은 버림
     const seg = l.trim().split(/\s{4,}/);
-    if (seg.length > 1 && /[가-힣]{2,}/.test(seg[0])) l = [seg[0], ...seg.slice(1).filter(x => !((!/\d/.test(x) && x.length <= 5) || /^[가-힣]$/.test(x)))].join('    ');
+    // (교환처·유효기간 같은 라벨 줄은 오른쪽 값이 짧아도(CU) 그대로 둠, 그 외엔 3글자 이하 숫자 조각('45'·'[1')도 로고로 봄)
+    if (seg.length > 1 && /[가-힣]{2,}/.test(seg[0]) && !LBL_ANY.test(seg[0]) && !/^\s*(?:교환|유효|주문|사용)/.test(seg[0])) l = [seg[0], ...seg.slice(1).filter(x => !((!/\d/.test(x) && x.length <= 5) || /^[가-힣]$/.test(x) || (x.length <= 3 && !/[가-힣]{2}/.test(x))))].join('    ');
     const t = l.trim().replace(/\s+/g, ' ');
     const tok = t.split(' ');
     return tok.length > 2 && tok.filter(x => x.length === 1).length / tok.length > 0.5 ? t.replace(/(?<=[가-힣]) (?=[가-힣])/g, '') : t;
@@ -1155,9 +1156,15 @@ function parseGifticon(raw, ocrLines) {
     // ③ 가장 큰 글씨 줄
     const top = below || aboveCode || (L.length ? L.reduce((a, b) => (b.h > a.h * 1.08 ? b : a)) : null);
     if (top) {
-      const i = L.indexOf(top), nx = L[i + 1];
+      const i = all.indexOf(top), pv0 = all[i - 1], nx0 = all[i + 1];
+      const nx = nx0 && L.includes(nx0) ? nx0 : null;
       name = top.t; nr = top === below ? 3 : top === aboveCode ? 2 : 1;
-      if (nx && nx.y0 - top.y1 < top.h * 0.8 && Math.abs(nx.h - top.h) < top.h * 0.2 && (name + nx.t).length <= 40) name += ' ' + nx.t;
+      // 두 줄로 나뉜 긴 상품명 잇기(오른쪽 로고 때문에 줄 높이가 달라 보일 수 있어 높이 차이는 넉넉히 봄)
+      const near = (a, b) => b.y0 - a.y1 < Math.max(a.h, b.h) * 0.8 && b.y0 > a.y1 - a.h * 0.3 && b.h > a.h * 0.6 && b.h < a.h * 1.6;
+      const pv = top === aboveCode && pv0 && good(pv0.t) && pv0.c >= 40 ? pv0 : null;
+      const koR = t => (t.match(/[가-힣]/g) || []).length / Math.max(1, t.replace(/[\s()\[\]\d.,+]/g, '').length);
+      if (pv && near(pv, top) && (pv.t.match(/[가-힣]/g) || []).length >= 3 && koR(pv.t) >= 0.6 && (pv.t + top.t).length <= 40) name = pv.t + ' ' + name;
+      else if (nx && near(top, nx) && (name + nx.t).length <= 40) name += ' ' + nx.t;
     }
   }
   // 마지막 수단: 한글 있는 줄 먼저, 영문만 있는 줄은 4글자 이상일 때만(로고를 잘못 읽은 'Lom'·'Bol' 같은 조각 제외)
@@ -1169,6 +1176,9 @@ function parseGifticon(raw, ocrLines) {
   const fixTag = (m, inner) => { const t = inner.replace(/\s/g, ''); return ICE_RX.test(t) ? '(ICE)' : HOT_RX.test(t) ? '(HOT)' : m; };
   if (name) name = name.replace(/[(\[]\s*([^()가-힣]{2,5}?)\s*\)/g, fixTag)
     .replace(/^\s*[1Il|][0OoCc][6Ee]\)?(?=\s*[가-힣])/, '(ICE)');
+  // 스타벅스 사이즈 T를 모음(ㅣ·ㅜ·ㅠ)이나 1로 잘못 읽는 경우: '아메리카노 ㅣ + …' → '아메리카노 T + …'
+  if (name) name = name.replace(/(?<=[가-힣] )(?:[ㅣㅜㅠᅵᅮᅲ]{1,2}(?= *(?:\+|$| ))|1(?= +\+))/g, 'T')
+    .replace(/(?:^|\s+)\S*[_#*@$%^~]\S*/g, '').trim(); // 로고를 읽은 기호 조각(_차#, **) 버림
   if (name) name = name.replace(/^[^\p{L}\p{N}(\[【]+/u, '').replace(/\s*[ᅮㅜ]$/, ' T').replace(/[\u1100-\u11FF\u3131-\u318E](?![가-힣])/g, m => (m === 'ᅮ' || m === 'ㅜ' ? 'T' : '')).trim();
   // 용량 'ML'을 숫자·ㄴ으로 잘못 읽는 경우: 바나나우유2404L·2404ㄴ·2404 → 240ML
   if (name) name = name.replace(/[\s\\|/_~`'".,:;]+$/, '')
