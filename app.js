@@ -454,11 +454,66 @@ function openFromGrid(gridSel, id) {
 $('#dayList').addEventListener('click', e => { const b = e.target.closest('.li'); if (b) openFromGrid('#dayList', b.dataset.id); });
 $('#prevM').onclick = () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); state.selDay = null; renderCal(); };
 $('#nextM').onclick = () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); state.selDay = null; renderCal(); };
-$('#icsAll').onclick = () => {
-  const list = state.items.filter(it => status(it) === 'active' && it.expiry);
-  if (!list.length) return toast('캘린더에 넣을 사용 가능한 기프티콘이 없어요');
-  downloadICS(list, '기프티콘_유효기간.ics');
+$('#icsAll').onclick = openCalPick;
+
+/* 어느 캘린더에 넣을지 고르기: 로그인했으면 구독(자동 반영), 아니면 파일로 한 번 */
+const CAL_HOST = 'gifti-manager.vercel.app';
+let calTok = null;
+async function calUrl(renew) {
+  if (!calTok || renew) { calTok = await ACC.calToken(renew, state.settings); await GB.setMeta('calOn', true); }
+  return `https://${CAL_HOST}/cal/${calTok}.ics`;
+}
+function openCalPick() {
+  const on = ACC.signedIn();
+  $('#calPickNote').innerHTML = on
+    ? '한 번 넣어두면 <b>새로 추가하거나 다 쓴 기프티콘이 그 캘린더에 알아서 반영</b>돼요. (반영까지 몇 시간 걸릴 수 있어요)'
+    : '로그인하면 캘린더에 한 번만 넣어두고 계속 자동으로 맞출 수 있어요. 지금은 <b>파일로 한 번만 넣기</b>만 돼요.';
+  $$('#calPick [data-cal]').forEach(b => { b.disabled = !on && b.dataset.cal !== 'file'; });
+  $('#calGuide').hidden = true; $('#calRenew').hidden = true;
+  $('#calPick').showModal();
+}
+function calGuide(html, renew = true) { $('#calGuide').innerHTML = html; $('#calGuide').hidden = false; $('#calRenew').hidden = !renew; }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
+$('#calPick').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cal]'); if (!b) return;
+  const kind = b.dataset.cal;
+  if (kind === 'file') {
+    const list = state.items.filter(it => status(it) === 'active' && it.expiry);
+    if (!list.length) return toast('캘린더에 넣을 사용 가능한 기프티콘이 없어요');
+    downloadICS(list, '기프티콘_유효기간.ics');
+    return calGuide('받은 파일을 열면 캘린더 앱이 <b>추가</b>를 물어봐요. 이 방법은 지금 있는 것만 들어가서, 새로 추가한 기프티콘은 다시 넣어야 해요.', false);
+  }
+  let url;
+  try { url = await calUrl(); } catch (err) { return toast('구독 주소를 만들지 못했어요 (인터넷 연결 확인)', 3000); }
+  const web = url.replace(/^https:/, 'webcal:');
+  const code = `<code>${url}</code>`;
+  if (kind === 'apple') {
+    copyText(url);
+    location.href = web;
+    calGuide('캘린더 앱에서 <b>구독</b>을 누르고, 다음 화면에서 <b>알림 제거를 끄고</b> 추가하세요. 그래야 알람이 울려요.<br>'
+      + '창이 안 뜨면: 설정 → 앱 → 캘린더 → 캘린더 계정 → 계정 추가 → 기타 → <b>구독 캘린더 추가</b>에 아래 주소를 붙여넣어요. (복사해 뒀어요)' + code);
+  } else if (kind === 'google') {
+    copyText(url);
+    open(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(web)}`, '_blank');
+    calGuide('구글 캘린더가 열리면 <b>추가</b>를 누르세요. 몇 분 뒤 휴대폰 구글 캘린더와 삼성 캘린더(구글 계정 연결 시)에도 보여요.<br>'
+      + '안 열리면: PC에서 구글 캘린더 → 다른 캘린더 <b>+</b> → <b>URL로 추가</b>에 아래 주소를 붙여넣어요. (복사해 뒀어요)<br>'
+      + '구글 캘린더는 구독한 캘린더의 알람을 안 울려줄 수 있어요. 알림은 앱 알림으로 받으세요.' + code);
+  } else if (kind === 'naver') {
+    const ok = await copyText(url);
+    calGuide(`${ok ? '구독 주소를 복사했어요. ' : ''}<b>PC</b>에서 네이버 캘린더를 열고, 캘린더 목록의 <b>+ (캘린더 추가) → 구독 캘린더</b>에서 URL로 추가하세요. 메뉴 이름은 조금 다를 수 있어요. 한 번 넣으면 휴대폰 네이버 캘린더에도 보여요.` + code);
+  } else if (kind === 'copy') {
+    const ok = await copyText(url);
+    calGuide(`${ok ? '구독 주소를 복사했어요. ' : ''}쓰는 캘린더에서 <b>구독 캘린더 추가 / URL로 추가</b>에 붙여넣으세요.` + code);
+  }
+});
+$('#calRenew').onclick = async () => {
+  if (!confirm('구독 주소를 새로 만들까요? 예전 주소로 구독한 캘린더는 더 이상 바뀌지 않아요. 새 주소로 다시 넣어야 해요.')) return;
+  try { const url = await calUrl(true); await copyText(url); calGuide('새 주소를 만들고 복사했어요. 예전 구독은 캘린더에서 지우고 새 주소로 다시 넣어 주세요.' + `<code>${url}</code>`); }
+  catch (err) { toast('새로 만들지 못했어요 (인터넷 연결 확인)', 3000); }
 };
+$('#calPickClose').onclick = () => $('#calPick').close();
+// 알림 시점·시각을 바꾸면 구독 캘린더 알람도 따라가게
+async function syncCalSettings() { if (ACC.signedIn() && (await GB.getMeta('calOn'))) { try { await ACC.calToken(false, state.settings); } catch (e) { /* */ } } }
 
 function daysText() {
   const d = [...state.settings.days].sort((a, b) => b - a);
@@ -1207,13 +1262,13 @@ function renderSettings() {
 $('#setDays').addEventListener('change', async () => {
   state.settings.days = $$('#setDays input').filter(i => i.checked).map(i => +i.value);
   await GB.setMeta('settings', state.settings);
-  syncPush();
-  toast('알림 시점을 저장했어요. 이미 캘린더에 넣은 건 다시 받아야 반영돼요', 3000);
+  syncPush(); syncCalSettings();
+  toast('알림 시점을 저장했어요', 2500);
 });
 $('#setHour').addEventListener('change', async e => {
   state.settings.hour = +(e.target.value || '09').split(':')[0];
   await GB.setMeta('settings', state.settings);
-  syncPush().then(renderSettings);
+  syncPush().then(renderSettings); syncCalSettings();
   toast('알림 시각을 저장했어요');
 });
 $('#notiOn').onclick = enableNotify;

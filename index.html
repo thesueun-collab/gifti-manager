@@ -311,6 +311,13 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 .fullimg{position:fixed;inset:0;background:#fff;z-index:200;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
 .fullimg img{width:100%;max-width:640px}
 .fullimg button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;border:0;background:#000a;color:#fff;border-radius:0;padding:8px 14px}
+.calpick{display:grid;gap:8px;margin:10px 0}
+.calpick small{font-weight:600;opacity:.7}
+.calpick .btn:disabled{opacity:.4}
+.calguide{margin:4px 0 10px;padding:12px 14px;background:#F4F6E6;color:#1A4862;font-size:.88rem;line-height:1.6}
+.calguide b{font-weight:800}
+.calguide code{display:block;margin:6px 0;padding:6px 8px;background:#fff;font-size:.72rem;word-break:break-all;user-select:all}
+#calRenew{display:block;margin:0 auto 8px}
 </style>
 </head>
 <body>
@@ -358,8 +365,8 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     <div class="list" id="dayList"></div>
     <div class="card">
       <h3>📅 휴대폰 캘린더에 넣기</h3>
-      <p>사용 가능한 기프티콘 유효기간을 한 번에 휴대폰 캘린더(아이폰 캘린더·구글 캘린더 등)에 추가해요. 설정한 시점(<span id="calDays"></span>)에 캘린더가 알람을 울려줘요.</p>
-      <div class="btns" style="margin-top:10px"><button class="btn pri" id="icsAll">전체 캘린더 파일 받기 (.ics)</button></div>
+      <p>쓰는 캘린더(아이폰·구글·네이버 등)를 골라서 기프티콘 유효기간을 넣어요. 설정한 시점(<span id="calDays"></span>)에 캘린더가 알람을 울려줘요.</p>
+      <div class="btns" style="margin-top:10px"><button class="btn pri" id="icsAll">캘린더에 넣기</button></div>
     </div>
   </section>
 
@@ -619,6 +626,22 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
   <button class="btn wide" id="calGoogle">🗓️ 구글 캘린더 웹으로 열기</button>
   <p class="hint">휴대폰 캘린더로 넣으면 설정한 시점에 알람이 와요. 구글 캘린더 웹은 구글 캘린더의 기본 알림 설정을 따라요.</p>
   <button class="btn ghost wide" id="calCancel">닫기</button>
+</dialog>
+
+<!-- 어느 캘린더에 넣을지 고르기 -->
+<dialog id="calPick" class="sheet">
+  <h3>어느 캘린더에 넣을까요?</h3>
+  <p class="hint" id="calPickNote"></p>
+  <div class="calpick">
+    <button class="btn wide" data-cal="apple">🍎 아이폰 캘린더</button>
+    <button class="btn wide" data-cal="google">📅 구글 캘린더 <small>(삼성 캘린더도)</small></button>
+    <button class="btn wide" data-cal="naver">🟢 네이버 캘린더</button>
+    <button class="btn wide" data-cal="copy">🔗 다른 캘린더 <small>(주소 복사)</small></button>
+    <button class="btn ghost wide" data-cal="file">📄 파일로 한 번만 넣기</button>
+  </div>
+  <div class="calguide" id="calGuide" hidden></div>
+  <button class="linkbtn" id="calRenew" hidden>구독 주소 새로 만들기 (예전 주소는 끊겨요)</button>
+  <button class="btn ghost wide" id="calPickClose">닫기</button>
 </dialog>
 
 <div class="toast" id="toast" hidden></div>

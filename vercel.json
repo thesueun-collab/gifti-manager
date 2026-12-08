@@ -1,5 +1,19 @@
 {
   "headers": [
-    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/cal/:file",
+      "destination": "https://ibroioibsjfzwfmryfue.supabase.co/functions/v1/cal?t=:file"
+    }
   ]
 }

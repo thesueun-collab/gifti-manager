@@ -1,7 +1,7 @@
 /* 기프티콘 매니저 서비스워커: 오프라인 실행, 공유받기, 백그라운드 유효기간 확인 */
 importScripts('./core.js');
 
-const CACHE = 'gifticon-v48';
+const CACHE = 'gifticon-v49';
 const ASSETS = ['./', './index.html', './app.js', './core.js', './family.js', './account.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-mark.png', './star-patch.webp', './heart-patch.webp', './fonts/Galmuri11-Bold.woff2', './favicon-64.png', './fonts/pretendardvariable-dynamic-subset.css', './fonts/berry.css'];
 
 self.addEventListener('install', e => {
@@ -34,6 +34,7 @@ self.addEventListener('fetch', e => {
   }
 
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/cal/')) return; // 캘린더 구독 주소는 늘 서버에서
 
   // 우리 파일: 캐시 먼저 보여주고 뒤에서 새 버전 받아두기
   e.respondWith((async () => {

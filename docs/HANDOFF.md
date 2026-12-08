@@ -113,3 +113,10 @@ node real-samples.js
 - 웹 푸시가 켜진 휴대폰(meta `pushOn`)은 앱을 열 때 따로 알림을 띄우지 않음(중복 방지). 서비스워커 `push`가 받은 알림은 meta `notified`에도 적음.
 - 로그아웃·계정 삭제 전에 `dropPush()`로 서버 등록과 휴대폰 구독을 지움.
 - 아이폰: iOS 16.4 이상, 홈 화면에 추가한 앱에서만. 로그인 안 하면 서버가 유효기간을 몰라서 예전처럼 앱을 열 때만 알림.
+
+## 캘린더 구독 (쓰는 캘린더 골라 넣기) — 2026-12-08
+- 캘린더 탭 '캘린더에 넣기' → 고르기 창(`#calPick`): 아이폰(webcal 구독) / 구글(`calendar.google.com/calendar/r?cid=webcal://…`) / 네이버(주소 복사 + PC에서 구독 안내) / 다른 캘린더(주소 복사) / 파일로 한 번만(.ics, 로그인 안 해도 됨).
+- 구독 주소: `https://gifti-manager.vercel.app/cal/<token>.ics` → vercel.json rewrite → Edge Function `cal` (`supabase/functions/cal/index.ts`, verify_jwt 끔). 사용 가능한(안 쓴, 어제 이후 마감) 기프티콘 + 알림 시점별 VALARM.
+- 서버: `supabase/migrations/20261208_cal_feed.sql` — 표 `cal_feeds`(사람마다 token·days·hour), `cal_token(p_new, p_days, p_hour)`(로그인한 사람), `cal_feed(token)`(서버 전용).
+- 알림 시점·시각을 바꾸면 `syncCalSettings()`로 구독 알람도 따라감. '구독 주소 새로 만들기'를 누르면 예전 주소는 404.
+- 서비스워커는 `/cal/`을 캐시하지 않음. 시험: `node docs/tools/calendar-live.js`(실제 서버).
