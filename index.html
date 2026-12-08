@@ -29,6 +29,9 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
+/* 위로 당겨도(바운스) 맨 위가 남색으로만 보이게: 바깥 바탕은 남색, 본문 바탕은 그대로 */
+html{background:var(--teal);overscroll-behavior-y:none}
+body{min-height:100vh}
 body{background:var(--bg);color:var(--text);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   padding-bottom:calc(76px + env(safe-area-inset-bottom));letter-spacing:-0.01em}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -82,7 +85,8 @@ nav.tabs button.on{color:var(--accent);font-weight:700}
 .card p{margin:4px 0;color:var(--sub);font-size:.88rem}
 header h1{display:flex;align-items:center;gap:8px}
 header h1 .logo{flex:none;width:36px;height:36px;object-fit:contain}
-header h1 .ttl{min-width:0;line-height:1.25} /* 작은 문구를 제목 첫 글자와 줄 맞춤 */
+header h1 .ttl{min-width:0;line-height:1.25;font-family:HanGulim,sans-serif;font-weight:400;font-size:min(1.3rem,5.4vw);white-space:nowrap}
+header h1 .ttl small{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;white-space:normal} /* 작은 문구를 제목 첫 글자와 줄 맞춤 */
 /* 공유서랍 탭 */
 .fdlist{display:grid;gap:10px;margin-bottom:12px}
 .fdcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:0;padding:14px}
