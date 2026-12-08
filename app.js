@@ -71,7 +71,7 @@ const BRAND_DB = [
   ['나뚜루', /나뚜루/, 'dessert'], ['요아정', /요아정|요거트\s*아이스크림의\s*정석/, 'dessert'], ['디저트39', /디저트\s*39/, 'dessert'],
   ['도레도레', /도레도레/, 'dessert'], ['삼송빵집', /삼송빵집/, 'dessert'], ['이성당', /이성당/, 'dessert'], ['신라명과', /신라명과/, 'dessert'],
   // 편의점 (이마트 앞에)
-  ['이마트24', /이마트\s*24|emart\s*24/i, 'cvs'], ['CU', /\bCU\b|씨유/, 'cvs'], ['GS25', /GS\s*25|지에스\s*25/i, 'cvs'],
+  ['이마트24', /이마트\s*24|emart\s*24/i, 'cvs'], ['CU', /\bCU\b|씨유/, 'cvs'], ['GS25', /GS\s*25|지에스\s*25|(?<![\d.])[G6C0O][S5]25(?![\d.])/i, 'cvs'],
   ['세븐일레븐', /세븐\s*일레븐|7\s*-?\s*eleven/i, 'cvs'], ['미니스톱', /미니스톱/, 'cvs'],
   // 외식·배달
   ['맥도날드', /맥도날드|mcdonald/i, 'food'], ['버거킹', /버거킹|burger\s*king/i, 'food'], ['롯데리아', /롯데리아|lotteria/i, 'food'],
@@ -939,6 +939,9 @@ const cleanVal = v => v.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[|_{}<>※*•
 function parseGifticon(raw, ocrLines) {
   // 한 글자씩 띄어 읽힌 줄(스 타 벅 스)은 붙여주기
   const fix = l => {
+    // 이름 오른쪽 멀리 떨어진 로고를 글자로 잘못 읽은 조각(BR→'Bol', 'wt', '=' 등)은 버림
+    const seg = l.trim().split(/\s{4,}/);
+    if (seg.length > 1 && /[가-힣]{2,}/.test(seg[0])) l = [seg[0], ...seg.slice(1).filter(x => !((!/\d/.test(x) && x.length <= 5) || /^[가-힣]$/.test(x)))].join('    ');
     const t = l.trim().replace(/\s+/g, ' ');
     const tok = t.split(' ');
     return tok.length > 2 && tok.filter(x => x.length === 1).length / tok.length > 0.5 ? t.replace(/(?<=[가-힣]) (?=[가-힣])/g, '') : t;
@@ -1047,6 +1050,9 @@ function parseGifticon(raw, ocrLines) {
   if (name) name = name.replace(/[(\[]\s*([^()가-힣]{2,5}?)\s*\)/g, fixTag)
     .replace(/^\s*[1Il|][0OoCc][6Ee]\)?(?=\s*[가-힣])/, '(ICE)');
   if (name) name = name.replace(/^[^\p{L}\p{N}(\[【]+/u, '').replace(/\s*[ᅮㅜ]$/, ' T').replace(/[\u1100-\u11FF\u3131-\u318E](?![가-힣])/g, m => (m === 'ᅮ' || m === 'ㅜ' ? 'T' : '')).trim();
+  // 용량 'ML'을 숫자·ㄴ으로 잘못 읽는 경우: 바나나우유2404L·2404ㄴ·2404 → 240ML
+  if (name) name = name.replace(/(\d{2,4})\s*(?:[4Mm1\\|]\s*[LlＬㄴ]|[4M](?=\s*$))(?![A-Za-z가-힣\d])/, (m, n) => (+n % 10 === 0 && +n >= 50 && +n <= 2000 ? `${n}ML` : m))
+    .replace(/(\d{2,4})\s*(?:m\s*l|M\s*L)\b/i, '$1ML');
   if (name) res.name = stripBrand(name);
   return res;
 }
