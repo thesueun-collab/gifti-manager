@@ -271,7 +271,15 @@ dialog::backdrop{background:#0008}
 @media (prefers-reduced-motion:reduce){.auth-logo *{animation:none!important}}
 @font-face{font-family:HanGulim;src:url(fonts/HanGulim-Bold-title.woff2) format('woff2');font-display:swap} /* 한굴림체 Bold(OFL), 제목 글자만 */
 .auth-box h2{margin:0 0 6px;font-family:HanGulim,sans-serif;font-size:min(1.22rem,5vw);font-weight:400;white-space:nowrap;color:#1A4862}
-.auth-sub{margin:0 0 18px;color:#4F5F66;font-size:.92rem;line-height:1.5;word-break:keep-all}
+@font-face{font-family:Hippie;src:url(fonts/Hippie-sub.woff2) format('woff2');font-display:swap}
+.auth-sub{margin:0 0 18px;color:#4F5F66;font-family:Hippie,sans-serif;font-size:1.02rem;line-height:1.55;word-break:keep-all}
+.auth-install{margin-top:14px;font-weight:700;opacity:1;color:#1A4862}
+.inst-seg{display:flex;gap:2px;padding:3px;margin:10px 0;border:1px solid #1A486244;border-radius:999px}
+.inst-seg button{flex:1;padding:8px 0;border:0;border-radius:999px;background:transparent;color:var(--text);font-weight:700}
+.inst-seg button.on{background:var(--teal);color:#F1F4DC}
+.inst-steps{margin:0 0 12px;padding:12px 14px 12px 32px;background:#F4F6E6;color:#1A4862;font-size:.9rem;line-height:1.65}
+.inst-steps li{margin:2px 0}
+.inst-steps b{font-weight:800}
 .auth-seg{display:flex;gap:3px;margin-bottom:10px;padding:3px;border:1px solid #1A486244;border-radius:999px;background:#fff}
 .auth-seg button{flex:1;padding:9px 10px;border:0;border-radius:999px;background:transparent;color:#1A4862;font-weight:700}
 .auth-seg button.on{background:#1A4862;color:#F1F4DC}
@@ -503,7 +511,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
   <div class="auth-box">
     <span class="auth-logo" aria-hidden="true"><i class="lp"></i><i class="lg"><i class="ll"></i><i class="lr"></i><i class="lb"></i></i></span>
     <h2>나만의 기프티콘 매니저</h2>
-    <p class="auth-sub">이메일로 계정을 만들면<br>어느 휴대폰·브라우저에서든 내 기프티콘을 볼 수 있어요</p>
+    <p class="auth-sub">이메일로 계정을 만들면<br>어느 휴대폰·브라우저에서든 내 기프티콘을 볼 수 있어요!</p>
     <div class="auth-seg" id="authSeg"><button type="button" data-mode="up" class="on">처음이에요</button><button type="button" data-mode="in">계정이 있어요</button></div>
     <form id="authForm" novalidate>
       <input class="f" id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="이메일">
@@ -513,6 +521,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     <p class="auth-msg" id="authMsg" role="status"></p>
     <button type="button" class="linkbtn" id="authForgot" style="visibility:hidden">비밀번호를 잊었어요</button>
     <button type="button" class="linkbtn" id="authSkip">로그인 없이 먼저 써볼게요</button>
+    <button type="button" class="linkbtn auth-install" id="authInstall">📲 홈 화면에 추가하고 앱처럼 사용하기</button>
   </div>
 </div>
 <dialog id="pwSheet" class="sheet">
@@ -659,6 +668,28 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 </dialog>
 
 <!-- 어느 캘린더에 넣을지 고르기 -->
+<dialog id="installHelp" class="sheet">
+  <h3>홈 화면에 추가하고 앱처럼 사용하기</h3>
+  <p class="hint">홈 화면에 추가하면 주소창 없이 앱처럼 열리고, 알림도 받을 수 있어요.</p>
+  <div class="inst-seg" id="instSeg"><button type="button" data-os="ios">아이폰</button><button type="button" data-os="and">안드로이드</button></div>
+  <ol class="inst-steps" data-os="ios">
+    <li><b>Safari</b>로 이 페이지를 열어요 <small>(카카오톡 등에서 열렸다면 ‘Safari로 열기’)</small></li>
+    <li>아래쪽 <b>공유 버튼</b>(네모에 위쪽 화살표)을 눌러요 <small>(안 보이면 주소창 옆 ··· 먼저)</small></li>
+    <li>목록을 내려 <b>홈 화면에 추가</b>를 눌러요</li>
+    <li><b>웹 앱으로 열기</b>가 켜져 있는지 보고 오른쪽 위 <b>추가</b>를 눌러요</li>
+    <li>홈 화면에 생긴 <b>기프티콘 매니저</b> 아이콘으로 열면 끝!</li>
+  </ol>
+  <ol class="inst-steps" data-os="and" hidden>
+    <li><b>Chrome</b>으로 이 페이지를 열어요 <small>(삼성 인터넷도 돼요)</small></li>
+    <li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요 <small>(삼성 인터넷은 아래쪽 ≡)</small></li>
+    <li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요</li>
+    <li><b>설치</b>(또는 추가)를 눌러요</li>
+    <li>홈 화면에 생긴 <b>기프티콘 매니저</b> 아이콘으로 열면 끝!</li>
+  </ol>
+  <button class="btn pri wide" id="instNow" hidden>지금 바로 설치하기</button>
+  <button class="btn ghost wide" id="installClose" style="margin-top:8px">닫기</button>
+</dialog>
+
 <dialog id="calPick" class="sheet">
   <h3>어느 캘린더에 넣을까요?</h3>
   <p class="hint" id="calPickNote"></p>

@@ -1452,6 +1452,18 @@ $('#authForgot').onclick = async () => {
   try { await ACC.recover(mail); authMsg(`${mail}로 비밀번호 재설정 메일을 보냈어요.`); } catch (err) { authMsg(authErr(err), true); }
 };
 $('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); };
+// 홈 화면에 추가 안내(아이폰/안드로이드)
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (isStandalone()) $('#authInstall').hidden = true;
+function setInstOS(os) {
+  $$('#instSeg button').forEach(b => b.classList.toggle('on', b.dataset.os === os));
+  $$('#installHelp .inst-steps').forEach(o => { o.hidden = o.dataset.os !== os; });
+  $('#instNow').hidden = !(os === 'and' && installEvt);
+}
+$('#authInstall').onclick = () => { setInstOS(/android/i.test(navigator.userAgent) ? 'and' : 'ios'); $('#installHelp').showModal(); };
+$('#instSeg').onclick = e => { const b = e.target.closest('button'); if (b) setInstOS(b.dataset.os); };
+$('#instNow').onclick = async () => { $('#installHelp').close(); await $('#installBtn').onclick(); };
+$('#installClose').onclick = () => $('#installHelp').close();
 $('#accLogin').onclick = () => showAuth('up');
 $('#accSyncNow').onclick = async () => { const b = $('#accSyncNow'); b.classList.add('spin'); try { await syncNow(false); } finally { b.classList.remove('spin'); } };
 $('#accPw').onclick = () => { $('#pwNew').value = ''; $('#pwSheet').showModal(); };

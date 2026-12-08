@@ -1,8 +1,8 @@
 /* 기프티콘 매니저 서비스워커: 오프라인 실행, 공유받기, 백그라운드 유효기간 확인 */
 importScripts('./core.js');
 
-const CACHE = 'gifticon-v64';
-const ASSETS = ['./', './index.html', './app.js', './core.js', './family.js', './account.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-mark.png', './logo-person.webp', './logo-box.webp', './logo-lw.webp', './logo-rw.webp', './star-patch.webp', './login-top.webp', './login-mid.webp', './login-bot.webp', './heart-patch.webp', './fonts/Galmuri11-Bold.woff2', './fonts/HanGulim-Bold-title.woff2', './favicon-64.png', './fonts/pretendardvariable-dynamic-subset.css', './fonts/berry.css'];
+const CACHE = 'gifticon-v65';
+const ASSETS = ['./', './index.html', './app.js', './core.js', './family.js', './account.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo-mark.png', './logo-person.webp', './logo-box.webp', './logo-lw.webp', './logo-rw.webp', './star-patch.webp', './login-top.webp', './login-mid.webp', './login-bot.webp', './heart-patch.webp', './fonts/Galmuri11-Bold.woff2', './fonts/HanGulim-Bold-title.woff2', './fonts/Hippie-sub.woff2', './favicon-64.png', './fonts/pretendardvariable-dynamic-subset.css', './fonts/berry.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
