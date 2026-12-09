@@ -379,7 +379,7 @@ function openUseView(its, start = 0) {
   v.innerHTML = `
     <div class="uv-top">
       <button class="uv-x" data-act="close" aria-label="나가기">✕</button>
-      <div class="uv-title"><b class="uv-name"></b><span class="uv-sub"></span></div>
+      <div class="uv-title"><b class="uv-name"></b><span class="uv-sub"></span><span class="uv-price"></span></div>
       <span class="uv-cnt"></span>
     </div>
     <div class="uv-stage">
@@ -407,6 +407,10 @@ function openUseView(its, start = 0) {
     const it = its[i], u = imgURL(it), dd = ddInfo(it);
     $v('.uv-name').textContent = GB.label(it);
     $v('.uv-sub').innerHTML = `<i class="uv-dd ${dd.cls}">${dd.txt}</i>${it.isAmount ? ` 남은 금액 <b>${won(it.balance)}</b>` : ''}${it.folder ? ` · 📁 ${esc(folderName(it.folder))}` : ''}`;
+    // 가격(금액권 아닌 것): 검색으로 채운 값이면 '검색 기반' 안내를 옆에 붙임
+    const showPrice = !it.isAmount && it.price;
+    $v('.uv-price').hidden = !showPrice;
+    $v('.uv-price').innerHTML = showPrice ? `가격 ${won(it.price)}${it.priceSearch ? ' <small>· 검색 기반이라 약간 다를 수 있어요. 참고해 주세요</small>' : ''}` : '';
     $v('.uv-cnt').textContent = its.length > 1 ? `${i + 1}/${its.length}` : '';
     const img = $v('.uv-img');
     // 번호가 있으면 사진 대신 브랜드·상품명·바코드를 크게(사진은 '상세 보기'에서)
@@ -785,8 +789,9 @@ function autoCat() { if (!catTouched) setCatRadio(guessCat($('#fBrand').value.tr
 $('#fCat').addEventListener('change', () => (catTouched = true));
 $('#fAmt').addEventListener('change', e => { $('#amtBox').hidden = !e.target.checked; $('#priceRow').hidden = e.target.checked; if (e.target.checked) $('#fFace').focus(); });
 // 가격 자동 찾기(로그인한 사람만): 제미나이가 구글 검색으로 공식 정가를 찾음(서버 함수 price). '참고용'으로만 채우고 직접 고칠 수 있음
-let priceTouched = false, priceSeq = 0;
-$('#fPrice').addEventListener('input', () => { priceTouched = true; $('#priceNote').textContent = ''; });
+// priceAuto: 가격 칸 값이 검색으로 채운 그대로인지(저장할 때 item.priceSearch 로 남겨 사용 화면에 '검색 기반' 안내)
+let priceTouched = false, priceSeq = 0, priceAuto = false;
+$('#fPrice').addEventListener('input', () => { priceTouched = true; priceAuto = false; $('#priceNote').textContent = ''; });
 const PRICE_HINT = () => ACC.signedIn() ? '(상품명을 넣으면 정가를 찾아봐요)' : '(로그인하면 정가를 자동으로 찾아줘요)';
 async function findPrice(force) {
   const brand = $('#fBrand').value.trim(), name = $('#fName').value.trim(), note = $('#priceNote');
@@ -797,7 +802,7 @@ async function findPrice(force) {
   try {
     const { price: p, grounded } = await ACC.price(brand, name);
     if (seq !== priceSeq || (priceTouched && !force)) return;
-    if (p) { $('#fPrice').value = p; priceTouched = false; note.textContent = grounded ? '(검색으로 찾은 참고 가격 · 다르면 고쳐주세요)' : '(AI가 짐작한 가격 · 꼭 확인하고 고쳐주세요)'; }
+    if (p) { $('#fPrice').value = p; priceTouched = false; priceAuto = true; note.textContent = grounded ? '(검색으로 찾은 참고 가격 · 다르면 고쳐주세요)' : '(AI가 짐작한 가격 · 꼭 확인하고 고쳐주세요)'; }
     else note.textContent = force ? '(정가를 확실히 못 찾았어요 · 직접 넣어주세요)' : PRICE_HINT();
   } catch (e) {
     if (seq !== priceSeq) return;
@@ -835,7 +840,7 @@ function openEdit(item, file, original) {
   $('#fFace').value = editing.face || '';
   $('#fBal').value = editing.isAmount && editing.balance !== editing.face ? editing.balance : '';
   $('#amtBox').hidden = !editing.isAmount;
-  $('#fPrice').value = editing.price || ''; priceTouched = !!editing.price; $('#priceRow').hidden = !!editing.isAmount;
+  $('#fPrice').value = editing.price || ''; priceTouched = !!editing.price; priceAuto = !!editing.priceSearch; $('#priceRow').hidden = !!editing.isAmount;
   $('#priceNote').textContent = PRICE_HINT();
   $('#fFolderRow').hidden = !state.folders.length;
   $('#fFolder').innerHTML = '<option value="">넣지 않기 (나만 보기)</option>' + state.folders.map(f => `<option value="${f.code}">📁 ${esc(f.name)}</option>`).join('');
@@ -877,6 +882,7 @@ $('#editForm').addEventListener('submit', async e => {
   });
   const pr = toNum($('#fPrice').value);
   if (!editing.isAmount && pr) editing.price = pr; else delete editing.price;
+  if (editing.price && priceAuto) editing.priceSearch = true; else delete editing.priceSearch;
   const oldFolder = editing.folder || '';
   const newFolder = state.folders.length ? $('#fFolder').value : oldFolder;
   if (newFolder !== oldFolder) {
