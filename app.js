@@ -1891,6 +1891,6 @@ function warmUp() {
   if (link && link.error) toast(`링크가 만료됐거나 잘못됐어요. 다시 해 주세요 (${link.error})`, 4000);
   else if (link && link.type === 'recovery') { $('#pwNew').value = ''; $('#pwSheet').showModal(); toast('새 비밀번호를 정해 주세요', 3000); }
   else if (link) afterLogin();
-  else if (!ACC.signedIn() && !(await GB.getMeta('authSkip'))) showAuth('up');
-  else if (!ACC.signedIn()) showGuestTip(); // 로그인 없이 쓰는 중이면 열 때마다(오늘 하루 보지 않기 전까지)
+  // 로그인 안 했으면 열 때마다 시작(로그인) 화면부터. '로그인 없이 먼저 써볼게요'를 누르면 그때 로그인 안내 팝업(오늘 하루 보지 않기 전까지)
+  else if (!ACC.signedIn()) showAuth('up');
 })();
