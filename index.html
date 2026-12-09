@@ -6,6 +6,8 @@
 <title>나만의 기프티콘 매니저</title>
 <meta name="theme-color" content="#1A4862">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- 켤 때 글꼴이 기본 글꼴 → 프리텐다드로 바뀌며 깜빡이지 않게, 글꼴이 준비될 때까지(최대 0.7초) 본문을 잠깐 숨김. 앱 코드가 멈춰도 1.5초 뒤엔 무조건 보임 -->
+<script>document.documentElement.classList.add('fl');setTimeout(function(){document.documentElement.classList.remove('fl')},1500)</script>
 <link rel="stylesheet" href="fonts/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="fonts/berry.css">
 <meta name="description" content="받은 기프티콘을 모아두고 유효기간을 알림·캘린더로 챙겨줘요">
@@ -31,6 +33,7 @@
 html,body{margin:0}
 /* 위로 당겨도(바운스) 맨 위가 남색으로만 보이게: 바깥 바탕은 남색, 본문 바탕은 그대로 */
 html{background:var(--teal);overscroll-behavior-y:none}
+html.fl body{visibility:hidden}
 body{min-height:100vh}
 body{background:var(--bg);color:var(--text);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   padding-bottom:calc(76px + env(safe-area-inset-bottom));letter-spacing:-0.01em}

@@ -1751,11 +1751,24 @@ async function renderAccount() {
   $('#accSyncAt').textContent = at ? `마지막 새로고침 ${new Date(at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 새로고침하지 않았어요';
 }
 
+/* ───────── 화면 바꿀 때 깜빡임 없애기 ─────────
+   프리텐다드는 글자 묶음(92조각)을 그 글자가 처음 화면에 나올 때 받아서, 새 화면·창을 열 때 기본 글꼴로 보였다가 바뀌며 깜빡임.
+   첫 화면 글꼴이 준비되면 보여주고, 그다음 남은 글꼴 조각과 그림을 미리 다 불러둠(한 번 받으면 서비스워커 캐시에서 바로 나옴) */
+function fontsShown() {
+  const show = () => document.documentElement.classList.remove('fl');
+  requestAnimationFrame(() => Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 700))]).then(show, show));
+}
+function warmUp() {
+  document.fonts.forEach(f => { if (f.status === 'unloaded') f.load().catch(() => {}); });
+  for (const src of ['star-patch.webp', 'heart-patch.webp', 'logo-mark.png']) new Image().src = src;
+}
 (async function init() {
   await ACC.load();
   const link = await ACC.fromLink(); // 메일의 확인·재설정 링크로 들어왔을 때
   state.settings = await GB.getSettings();
   await reload();
+  fontsShown();
+  (window.requestIdleCallback || (f => setTimeout(f, 800)))(warmUp);
   const qs = new URLSearchParams(location.search);
   if (qs.get('shared')) await takeShared();
   if (qs.get('id')) { openDetail(qs.get('id')); history.replaceState(null, '', location.pathname); }
