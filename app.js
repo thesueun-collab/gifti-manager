@@ -793,9 +793,9 @@ async function findPrice(force) {
   const seq = ++priceSeq;
   note.textContent = '(정가 찾는 중…)';
   try {
-    const { price: p } = await ACC.price(brand, name);
+    const { price: p, grounded } = await ACC.price(brand, name);
     if (seq !== priceSeq || (priceTouched && !force)) return;
-    if (p) { $('#fPrice').value = p; priceTouched = false; note.textContent = '(검색으로 찾은 참고 가격 · 다르면 고쳐주세요)'; }
+    if (p) { $('#fPrice').value = p; priceTouched = false; note.textContent = grounded ? '(검색으로 찾은 참고 가격 · 다르면 고쳐주세요)' : '(AI가 짐작한 가격 · 꼭 확인하고 고쳐주세요)'; }
     else note.textContent = force ? '(정가를 확실히 못 찾았어요 · 직접 넣어주세요)' : PRICE_HINT();
   } catch (e) {
     if (seq !== priceSeq) return;
