@@ -8,6 +8,8 @@ const state = { items: [], filter: 'active', cat: 'all', q: '', tab: 'list', mon
 const urls = new Map();
 
 /* ───────── 공통 ───────── */
+// 내용이 그대로면 다시 그리지 않음: 새로 그리면 그림(하트 스티커 등)이 다시 해독되며 잠깐 깜빡임
+function setHTML(el, html) { if (el.__h !== html) { el.innerHTML = html; el.__h = html; } }
 function toast(msg, ms = 2200) {
   const t = $('#toast');
   t.textContent = msg; t.hidden = false; t.style.opacity = 1;
@@ -1295,13 +1297,13 @@ async function renderFamily() {
   $('#fdHome').hidden = !!state.folder; $('#fdView').hidden = !state.folder;
   if (state.tab === 'fam') $('#fab').hidden = !state.folder;
   if (!state.folder) {
-    $('#fdList').innerHTML = state.folders.length ? state.folders.map(f => {
+    setHTML($('#fdList'), state.folders.length ? state.folders.map(f => {
       const its = inFolder(f.code), act = its.filter(i => status(i) === 'active');
       const soon = act.filter(i => GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7).length;
       return `<button class="fdcard" data-code="${f.code}"><span class="ic"><img src="heart-patch.webp" alt=""></span>
         <span class="x"><b>${esc(f.name)}</b><small>${(f.members || []).map(m => esc(m.nick)).join(', ')} · ${(f.members || []).length}명${soon ? ` · <b style="display:inline;color:var(--red)">곧 만료 ${soon}</b>` : ''}</small></span>
         <span class="n">${act.length}</span></button>`;
-    }).join('') : '<div class="empty" style="padding:20px 12px"><img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 공유서랍이 없어요</b><br>아래에서 공유서랍을 만들고<br>함께 쓸 사람을 초대해 보세요.</p></div>';
+    }).join('') : '<div class="empty" style="padding:20px 12px"><img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 공유서랍이 없어요</b><br>아래에서 공유서랍을 만들고<br>함께 쓸 사람을 초대해 보세요.</p></div>');
     return;
   }
   const f = folderOf(state.folder), me = await FAM.me();
@@ -1317,11 +1319,11 @@ async function renderFamList() {
   const list = inFolder(state.folder).filter(i => famFilter === 'used' ? status(i) !== 'active'
     : famFilter === 'mine' ? (!i.owner || i.owner === me) && status(i) === 'active' : status(i) === 'active')
     .sort((a, b) => (famFilter === 'used' ? (b.expiry || '').localeCompare(a.expiry || '') : (a.expiry || '9999').localeCompare(b.expiry || '9999')));
-  $('#famGrid').innerHTML = list.map(cardHTML).join('');
+  setHTML($('#famGrid'), list.map(cardHTML).join(''));
   $('#famEmpty').hidden = list.length > 0;
-  $('#famEmpty').innerHTML = famFilter === 'active'
+  setHTML($('#famEmpty'), famFilter === 'active'
     ? '<img class="heart" src="heart-patch.webp" alt="" width="132" height="113"><p><b>아직 이 공유서랍에 기프티콘이 없어요</b></p>'
-    : '<p>해당하는 기프티콘이 없어요.</p>';
+    : '<p>해당하는 기프티콘이 없어요.</p>');
 }
 function openFolder(code) {
   state.folder = code; famFilter = 'active';
@@ -1686,15 +1688,11 @@ async function afterLogin() {
   await GB.setMeta('accFirst', true); // 이 기기의 기프티콘을 계정으로 올리고, 계정의 기프티콘을 받아옴
   $('#authPw').value = '';
   hideAuth(); renderAccount(); // 설정의 계정 칸은 맞추기를 기다리지 않고 바로 바꿈
-  // 계정의 기프티콘을 받아오는 동안 '로그인하는 중' 창(빈 목록이 보여 놀라지 않게). 30초 넘게 걸리면 그냥 닫음
-  const wait = $('#loginWait'), closeWait = () => { if (wait.open) wait.close(); };
-  if (!wait.open) wait.showModal();
-  const tm = setTimeout(closeWait, 30000);
-  try {
-    try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
-    await syncNow();
-    state.items = await GB.allItems(); render(); renderAccount();
-  } finally { clearTimeout(tm); closeWait(); }
+  // 계정의 기프티콘을 받아오는 동안 '로그인하는 중…' 알림을 띄워 둠(빈 목록이 보여 놀라지 않게). 끝나면 '로그인 완료'로 바뀜
+  toast('로그인하는 중…', 30000);
+  try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
+  await syncNow();
+  state.items = await GB.allItems(); render(); renderAccount();
   toast(`${ACC.email()} 계정으로 로그인 완료`);
   await syncPush(); renderSettings();
 }
@@ -1703,7 +1701,6 @@ $('#authForgot').onclick = async () => {
   if (!/^\S+@\S+\.\S+$/.test(mail)) { $('#authEmail').focus(); return authMsg('가입한 이메일을 먼저 넣어 주세요', true); }
   try { await ACC.recover(mail); authMsg(`${mail}로 비밀번호 재설정 메일을 보냈어요.`); } catch (err) { authMsg(authErr(err), true); }
 };
-$('#loginWait').addEventListener('cancel', e => e.preventDefault()); // 뒤로가기·Esc로 닫히지 않게
 $('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); showGuestTip(); };
 // 로그인 없이 쓰는 사람에게 '로그인하면 AI로 더 정확하게 읽어요' 안내(오늘 하루 보지 않기 가능)
 async function showGuestTip() {
@@ -1767,7 +1764,8 @@ function fontsShown() {
 }
 function warmUp() {
   document.fonts.forEach(f => { if (f.status === 'unloaded') f.load().catch(() => {}); });
-  for (const src of ['star-patch.webp', 'heart-patch.webp', 'logo-mark.png']) new Image().src = src;
+  // 그림을 미리 받아 해독까지 해 두고 붙잡아 둠(처음 보일 때도 빈칸 없이 바로 나오게)
+  warmUp.imgs = ['star-patch.webp', 'heart-patch.webp', 'logo-mark.png'].map(src => { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); return i; });
 }
 (async function init() {
   await ACC.load();
