@@ -1574,8 +1574,26 @@ async function renderAdmin() {
       ['이메일 확인', d.confirmed], ['7일 내 접속', d.active7], [`오늘 AI 읽기`, `${n(d.aiToday)}장`]]
       .map(([k, v]) => `<div><b>${typeof v === 'string' ? v : n(v)}</b><span>${k}</span></div>`).join('');
     card.hidden = false;
+    const fb = await ACC.adminFeedback().catch(() => []);
+    $('#adminFbN').textContent = fb.length ? `최근 ${fb.length}개` : '';
+    $('#adminFb').innerHTML = fb.length ? fb.map(f => `<div class="it"><p>${esc(f.body)}</p><small>${new Date(f.created_at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>`).join('')
+      : '<p class="hint">아직 받은 의견이 없어요.</p>';
   } catch (e) { /* 연결 안 되면 그냥 숨긴 채로 */ }
 }
+/* ───────── 의견 보내기(익명) ───────── */
+$('#fbText').addEventListener('input', e => { $('#fbCount').textContent = `${e.target.value.length} / 1000`; });
+$('#fbSend').onclick = async () => {
+  const t = $('#fbText').value.trim(), btn = $('#fbSend');
+  if (!t) { $('#fbText').focus(); return toast('내용을 적어 주세요'); }
+  btn.disabled = true; btn.textContent = '보내는 중…';
+  try {
+    await ACC.sendFeedback(t);
+    $('#fbText').value = ''; $('#fbCount').textContent = '0 / 1000';
+    toast('보내 주셔서 고마워요 🩷', 2600);
+    if (!$('#adminCard').hidden) renderAdmin();
+  } catch (e) { toast(e.status === 400 || e.status === 401 ? '보내지 못했어요. 잠시 후 다시 해 주세요' : '인터넷 연결을 확인하고 다시 보내 주세요'); }
+  finally { btn.disabled = false; btn.textContent = '보내기'; }
+};
 function renderSettings() {
   const s = state.settings;
   renderAdmin();

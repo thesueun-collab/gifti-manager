@@ -264,10 +264,19 @@ const ACC = (() => {
 
   /* ── 캘린더 구독 주소 ── */
   // 내 비밀 구독 주소의 토큰(없으면 만듦). renew면 새로 만들어 예전 주소를 끊음. 알림 시점·시각도 같이 저장
+  // 의견 보내기(익명): 로그인했어도 계정 토큰 없이 공개 키로만 보냄 → 서버에 누가 보냈는지 안 남음
+  async function sendFeedback(body) {
+    const r = await fetch(`${BASE}/rest/v1/feedback`, {
+      method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ body }),
+    });
+    if (!r.ok) { let j = null; try { j = await r.json(); } catch (e) { /* */ } throw fail(j || {}, r.status); }
+  }
+  const adminFeedback = () => rpc('admin_feedback', { p_limit: 50 });
   // 관리자(앱 주인) 계정만 숫자를 받음, 다른 사람은 null
   const adminStats = () => rpc('admin_stats', {});
   const calToken = (renew, settings) => rpc('cal_token', { p_new: !!renew, p_days: settings ? settings.days : null, p_hour: settings ? settings.hour : null });
 
   return { load, signedIn, email, signUp, signIn, signOut, recover, setPassword, fromLink, push, pushDelete, pushMeta, sync, deleteAccount,
-    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price, readPhoto, adminStats };
+    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price, readPhoto, adminStats, sendFeedback, adminFeedback };
 })();

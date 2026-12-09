@@ -289,6 +289,11 @@ body.selecting #grid .gc .fam{top:40px} /* 오른쪽 위 동그라미와 안 겹
 .selbar-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .selbar .btn:disabled{opacity:.45}
 .danger-btn{background:#FBE9E7;color:var(--red)}
+.fb-anon{margin:8px 0 10px!important;padding:8px 10px;background:var(--soft);font-size:.84rem!important;line-height:1.5;word-break:keep-all}
+#fbText{min-height:110px}
+.adm-h{margin:14px 0 6px;font-size:.92rem}.adm-h small{color:var(--sub);font-weight:400}
+.adm-fb{max-height:320px;overflow:auto}.adm-fb .it{border-top:1px solid var(--line);padding:8px 2px}.adm-fb .it p{margin:0;white-space:pre-wrap;word-break:break-word;color:var(--text)}.adm-fb .it small{color:var(--sub);font-size:.75rem}
+.fb-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.fb-foot small{color:var(--sub);font-size:.78rem}
 dialog.pop{height:fit-content;width:calc(100% - 48px);max-width:360px;margin:auto;border-radius:18px;padding:24px 20px 18px;text-align:center;background:var(--card)}
 .pop .pop-ic{font-size:2.4rem;line-height:1}
 .pop h3{margin:10px 0 8px;font-size:1.12rem}
@@ -525,6 +530,8 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
     <div class="card" id="adminCard" hidden>
       <h3>📊 가입 현황 <small class="pop-small">(관리자만 보여요)</small></h3>
       <div class="adm" id="adminStats"></div>
+      <h4 class="adm-h">💌 받은 의견 <small id="adminFbN"></small></h4>
+      <div class="adm-fb" id="adminFb"></div>
     </div>
     <div class="card">
       <h3>🔔 알림 시점</h3>
@@ -560,6 +567,13 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <button class="btn ghost" id="restore">백업 불러오기</button>
       </div>
       <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="card" id="fbCard">
+      <h3>개발자한테 부탁하겠어 👮‍♀️</h3>
+      <p>불편한 점, 개선할 점, 하고 싶은 말 등 무엇이든 자유롭게 적어 주세요.<br>여러분의 후기가 큰 도움이 됩니다 🩷</p>
+      <p class="fb-anon">🔒 <b>익명</b>으로 보내져요. 계정 정보는 함께 보내지 않아서 누가 썼는지 알 수 없어요.</p>
+      <textarea class="f" id="fbText" maxlength="1000" rows="4" placeholder="예) 이런 기능이 있으면 좋겠어요 / 여기가 불편해요"></textarea>
+      <div class="fb-foot"><small id="fbCount">0 / 1000</small><button class="btn pri" id="fbSend" type="button">보내기</button></div>
     </div>
     <p id="appVer" style="text-align:center;font-size:.75rem;color:#8A949A;margin:6px 0 14px"></p>
   </section>
