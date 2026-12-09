@@ -33,7 +33,7 @@
 html,body{margin:0}
 /* 위로 당겨도(바운스) 맨 위가 남색으로만 보이게: 바깥 바탕은 남색, 본문 바탕은 그대로 */
 html{background:var(--teal);overscroll-behavior-y:none}
-html.fl body{visibility:hidden}
+html.fl{background:var(--bg)} html.fl body{visibility:hidden} /* 숨긴 동안 바깥 남색 바탕이 보이지 않게 */
 body{min-height:100vh}
 body{background:var(--bg);color:var(--text);font:15px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   padding-bottom:calc(76px + env(safe-area-inset-bottom));letter-spacing:-0.01em}

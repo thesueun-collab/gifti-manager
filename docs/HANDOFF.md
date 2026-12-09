@@ -183,3 +183,4 @@ node real-samples.js
 - 원인: 프리텐다드 dynamic subset(92조각)은 글자가 처음 화면에 나올 때 그 조각을 받아서, 새 탭·창을 열면 기본 글꼴 → 프리텐다드로 바뀌며 깜빡임(font-display: swap).
 - 켤 때: `<head>`에서 html에 `fl` 클래스 → `html.fl body{visibility:hidden}`. init에서 첫 화면 그린 뒤 `fontsShown()`이 document.fonts.ready(최대 0.7초)를 기다려 보여줌. 앱 코드가 멈춰도 1.5초 뒤 무조건 보임. 시험에서 0.23초.
 - 그다음 `warmUp()`(requestIdleCallback): 아직 안 받은 글꼴 조각(프리텐다드 전부·베리·갈무리·한굴림)과 탭에서 쓰는 그림을 미리 불러둠. 한 번 받으면 서비스워커 캐시에서 바로 나옴. 첫 실행 때만 글꼴 약 3MB를 더 받음(베리 6MB는 원래 첫 화면에서 받던 것).
+- v94: 숨기는 동안 html 바탕(남색 --teal)이 그대로 보여 켤 때 0.2초쯤 남색이 번쩍임 → `html.fl{background:var(--bg)}`. 탭 전환·추가 창 열기는 헤드리스 화면 녹화로 남색 번쩍임 없음 확인(실기기 바운스 등은 미확인).
