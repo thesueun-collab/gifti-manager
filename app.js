@@ -1686,17 +1686,24 @@ async function afterLogin() {
   await GB.setMeta('accFirst', true); // 이 기기의 기프티콘을 계정으로 올리고, 계정의 기프티콘을 받아옴
   $('#authPw').value = '';
   hideAuth(); renderAccount(); // 설정의 계정 칸은 맞추기를 기다리지 않고 바로 바꿈
-  try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
-  await syncNow();
-  state.items = await GB.allItems(); render(); renderAccount();
-  await syncPush(); renderSettings();
+  // 계정의 기프티콘을 받아오는 동안 '로그인하는 중' 창(빈 목록이 보여 놀라지 않게). 30초 넘게 걸리면 그냥 닫음
+  const wait = $('#loginWait'), closeWait = () => { if (wait.open) wait.close(); };
+  if (!wait.open) wait.showModal();
+  const tm = setTimeout(closeWait, 30000);
+  try {
+    try { await ACC.sync(); } catch (e) { /* 아래 syncNow에서 다시 */ }
+    await syncNow();
+    state.items = await GB.allItems(); render(); renderAccount();
+  } finally { clearTimeout(tm); closeWait(); }
   toast(`${ACC.email()} 계정으로 로그인 완료`);
+  await syncPush(); renderSettings();
 }
 $('#authForgot').onclick = async () => {
   const mail = $('#authEmail').value.trim();
   if (!/^\S+@\S+\.\S+$/.test(mail)) { $('#authEmail').focus(); return authMsg('가입한 이메일을 먼저 넣어 주세요', true); }
   try { await ACC.recover(mail); authMsg(`${mail}로 비밀번호 재설정 메일을 보냈어요.`); } catch (err) { authMsg(authErr(err), true); }
 };
+$('#loginWait').addEventListener('cancel', e => e.preventDefault()); // 뒤로가기·Esc로 닫히지 않게
 $('#authSkip').onclick = async () => { await GB.setMeta('authSkip', true); hideAuth(); showGuestTip(); };
 // 로그인 없이 쓰는 사람에게 '로그인하면 AI로 더 정확하게 읽어요' 안내(오늘 하루 보지 않기 가능)
 async function showGuestTip() {
