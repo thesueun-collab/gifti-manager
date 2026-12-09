@@ -264,8 +264,10 @@ const ACC = (() => {
 
   /* ── 캘린더 구독 주소 ── */
   // 내 비밀 구독 주소의 토큰(없으면 만듦). renew면 새로 만들어 예전 주소를 끊음. 알림 시점·시각도 같이 저장
+  // 관리자(앱 주인) 계정만 숫자를 받음, 다른 사람은 null
+  const adminStats = () => rpc('admin_stats', {});
   const calToken = (renew, settings) => rpc('cal_token', { p_new: !!renew, p_days: settings ? settings.days : null, p_hour: settings ? settings.hour : null });
 
   return { load, signedIn, email, signUp, signIn, signOut, recover, setPassword, fromLink, push, pushDelete, pushMeta, sync, deleteAccount,
-    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price, readPhoto };
+    VAPID, pushSubscribe, pushUnsubscribe, pushTest, calToken, price, readPhoto, adminStats };
 })();

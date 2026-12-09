@@ -194,3 +194,8 @@ node real-samples.js
 ## v97 사용(바코드) 화면에 가격
 - 제목 아래에 작게 '가격 4,700원'(금액권 제외). 가격 찾기로 채운 값을 안 고치고 저장하면 `item.priceSearch = true` → 옆에 '· 검색 기반이라 약간 다를 수 있어요. 참고해 주세요'. 직접 입력·수정한 가격엔 안내 없음. v96 이전에 저장한 가격엔 표시가 없어 안내도 없음.
 - v98: 기존 기프티콘에도 안내가 붙게 표시 방식을 뒤집음. 사람이 가격 칸에 직접 넣거나 고쳐 저장하면 `item.priceManual = true`(안내 없음), 그 밖의 가격(검색으로 채운 것·예전에 저장된 것)은 모두 안내 표시. v97의 priceSearch는 저장할 때 지움.
+
+## v99 가입 현황(관리자만)
+- 설정 탭 계정 칸 아래 '📊 가입 현황' 카드: 총 가입자·오늘 가입·최근 7일 가입·이메일 확인·7일 내 접속·오늘 AI 읽기 장수.
+- 서버 함수 `admin_stats()`(security definer)가 `app_admins` 표에 있는 계정에게만 숫자를 돌려주고, 다른 사람은 null → 카드 숨김. 이메일 같은 개인 정보는 안 돌려줌. 마이그레이션 20261210_admin_stats.sql.
+- 관리자 추가: Supabase SQL에서 `insert into app_admins(user_id) select id from auth.users where email = '…';` (2026-12-09 기준 가입자 1명 = 앱 주인 계정을 넣어 둠)

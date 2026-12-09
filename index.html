@@ -272,6 +272,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--text);width:100%;max-
 dialog.sheet{height:auto;margin-bottom:0;border-radius:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 dialog::backdrop{background:#0008}
 /* 로그인 권유 팝업(가운데) */
+.adm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.adm div{background:var(--soft);padding:10px 6px;text-align:center}.adm b{display:block;font-size:1.25rem;color:var(--accent-d)}.adm span{font-size:.75rem;color:var(--sub)}
 dialog.pop{height:fit-content;width:calc(100% - 48px);max-width:360px;margin:auto;border-radius:18px;padding:24px 20px 18px;text-align:center;background:var(--card)}
 .pop .pop-ic{font-size:2.4rem;line-height:1}
 .pop h3{margin:10px 0 8px;font-size:1.12rem}
@@ -502,6 +503,11 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <p>로그인하면 다른 휴대폰·브라우저에서도 같은 보관함을 볼 수 있어요.</p>
         <div class="btns" style="margin-top:8px"><button class="btn pri" id="accLogin">로그인 / 가입하기</button></div>
       </div>
+    </div>
+    <!-- 관리자(앱 주인) 계정에만 보임 -->
+    <div class="card" id="adminCard" hidden>
+      <h3>📊 가입 현황 <small class="pop-small">(관리자만 보여요)</small></h3>
+      <div class="adm" id="adminStats"></div>
     </div>
     <div class="card">
       <h3>🔔 알림 시점</h3>

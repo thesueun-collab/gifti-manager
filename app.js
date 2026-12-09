@@ -1499,8 +1499,23 @@ $('#famLeave').onclick = async () => {
   await reload(); renderFamily();
 };
 
+// 관리자 계정이면 가입 현황 숫자(서버 admin_stats가 관리자에게만 돌려줌)
+async function renderAdmin() {
+  const card = $('#adminCard');
+  if (!ACC.signedIn()) { card.hidden = true; return; }
+  try {
+    const d = await ACC.adminStats();
+    if (!d) { card.hidden = true; return; }
+    const n = v => (+v || 0).toLocaleString('ko-KR');
+    $('#adminStats').innerHTML = [['총 가입자', d.total], ['오늘 가입', d.today], ['최근 7일 가입', d.week],
+      ['이메일 확인', d.confirmed], ['7일 내 접속', d.active7], [`오늘 AI 읽기`, `${n(d.aiToday)}장`]]
+      .map(([k, v]) => `<div><b>${typeof v === 'string' ? v : n(v)}</b><span>${k}</span></div>`).join('');
+    card.hidden = false;
+  } catch (e) { /* 연결 안 되면 그냥 숨긴 채로 */ }
+}
 function renderSettings() {
   const s = state.settings;
+  renderAdmin();
   $$('#setDays input').forEach(i => (i.checked = s.days.includes(+i.value)));
   $('#setHour').value = `${GB.pad(s.hour)}:00`;
   const p = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
