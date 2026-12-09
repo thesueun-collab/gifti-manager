@@ -273,6 +273,22 @@ dialog.sheet{height:auto;margin-bottom:0;border-radius:0;padding:16px 16px calc(
 dialog::backdrop{background:#0008}
 /* 로그인 권유 팝업(가운데) */
 .adm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.adm div{background:var(--soft);padding:10px 6px;text-align:center}.adm b{display:block;font-size:1.25rem;color:var(--accent-d)}.adm span{font-size:.75rem;color:var(--sub)}
+.selrow{display:flex;justify-content:flex-end;margin:-2px 0 6px}.selrow .linkbtn{margin:0;font-size:.85rem;font-weight:700;color:var(--accent-d);text-decoration:none;padding:4px 2px}
+.gc .ck{display:none}
+body.selecting #grid .gc .ck{display:grid;place-items:center;position:absolute;right:8px;top:8px;z-index:3;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0004;box-shadow:0 1px 4px #0005;color:#fff;font-size:15px;font-weight:800}
+body.selecting #grid .gc.sel{outline:3px solid var(--accent);outline-offset:-3px}
+body.selecting #grid .gc.sel .ck{background:var(--accent);color:var(--on-accent)}
+body.selecting #grid .gc.sel .ck::after{content:"✓"}
+body.selecting nav.tabs{visibility:hidden}
+body.selecting #tab-list{padding-bottom:70px} /* 아래 선택 막대가 마지막 줄을 가리지 않게 */
+body.selecting #grid .gc .fam{top:40px} /* 오른쪽 위 동그라미와 안 겹치게 */
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #1A48621f;padding:10px 16px calc(12px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.selbar[hidden]{display:none}
+.selbar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.selbar-top .linkbtn{margin:0;font-size:.85rem;font-weight:700;text-decoration:none;color:var(--accent-d)}
+.selbar-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.selbar .btn:disabled{opacity:.45}
+.danger-btn{background:#FBE9E7;color:var(--red)}
 dialog.pop{height:fit-content;width:calc(100% - 48px);max-width:360px;margin:auto;border-radius:18px;padding:24px 20px 18px;text-align:center;background:var(--card)}
 .pop .pop-ic{font-size:2.4rem;line-height:1}
 .pop h3{margin:10px 0 8px;font-size:1.12rem}
@@ -419,6 +435,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <button data-f="all">전체</button>
     </div>
     <div class="seg cats" id="cats" hidden></div>
+    <div class="selrow"><button type="button" class="linkbtn" id="selBtn">☑ 선택</button></div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" hidden></div>
   </section>
@@ -672,6 +689,11 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
   <button class="btn ghost wide" id="nickLater">나중에 할게요</button>
 </dialog>
 
+<!-- 보관함에서 여러 개 고를 때 아래에 뜨는 줄(아래 탭 자리를 덮음) -->
+<div class="selbar" id="selBar" hidden>
+  <div class="selbar-top"><b id="selCount">눌러서 고르세요</b><button type="button" class="linkbtn" id="selAll">전체 선택</button></div>
+  <div class="selbar-btns"><button type="button" class="btn" id="selFold">💝 공유서랍에 넣기</button><button type="button" class="btn danger-btn" id="selDel">🗑 삭제</button></div>
+</div>
 <dialog id="folderSheet" class="sheet">
   <h3>💝 어느 공유서랍에 넣을까요?</h3>
   <div class="picklist" id="folderChoices"></div>

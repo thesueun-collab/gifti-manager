@@ -161,7 +161,7 @@ async function reload() {
 function cardHTML(it) {
     const dd = ddInfo(it);
     const u = imgURL(it);
-    return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
+    return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}${state.sel && state.sel.has(it.id) ? ' sel' : ''}" data-id="${it.id}"><span class="ck" aria-hidden="true"></span>
       <span class="dd ${dd.cls}">${dd.txt}</span>${it.folder ? `<span class="fam">📁 ${esc(folderName(it.folder))}${it.sharedBy ? ' · ' + esc(it.sharedBy) : ''}</span>` : ''}
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
       <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}${it.paper ? '<span class="paper-mini">종이쿠폰</span>' : ''}</div>
@@ -169,6 +169,48 @@ function cardHTML(it) {
       ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : it.price ? `<div class="pr-mini">${won(it.price)}</div>` : ''}
       <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
 }
+/* ───────── 보관함 여러 개 선택(한꺼번에 삭제·공유서랍에 넣기) ───────── */
+function setSelecting(on) {
+  state.sel = on ? new Set() : null;
+  document.body.classList.toggle('selecting', !!on);
+  $('#selBar').hidden = !on;
+  $('#selBtn').textContent = on ? '선택 취소' : '☑ 선택';
+  $('#fab').hidden = !!on || state.tab !== 'list';
+  render();
+}
+// 지금 화면(필터·검색)에 보이는 것 중 고른 것
+const selItems = () => {
+  const shown = new Set([...document.querySelectorAll('#grid [data-id]')].map(b => b.dataset.id));
+  return state.items.filter(i => state.sel && state.sel.has(i.id) && shown.has(i.id));
+};
+function updSel() {
+  if (!state.sel) return;
+  const n = selItems().length, total = $$('#grid [data-id]').length;
+  $('#selCount').textContent = n ? `${n}개 선택` : '눌러서 고르세요';
+  $('#selAll').textContent = n && n === total ? '전체 해제' : '전체 선택';
+  $('#selDel').disabled = $('#selFold').disabled = !n;
+}
+$('#selBtn').onclick = () => setSelecting(!state.sel);
+$('#selAll').onclick = () => {
+  const ids = $$('#grid [data-id]').map(b => b.dataset.id);
+  const all = ids.length && ids.every(id => state.sel.has(id));
+  ids.forEach(id => (all ? state.sel.delete(id) : state.sel.add(id)));
+  render();
+};
+$('#selDel').onclick = async () => {
+  const its = selItems(); if (!its.length) return;
+  const inFd = its.filter(i => i.folder).length;
+  if (!confirm(`기프티콘 ${its.length}개를 삭제할까요?${inFd ? `\n공유서랍에 들어 있는 ${inFd}개는 공유서랍에서도 지워져요.` : ''}`)) return;
+  for (const it of its) await removeItem(it);
+  toast(`${its.length}개를 삭제했어요`);
+  setSelecting(false); reload();
+};
+$('#selFold').onclick = () => {
+  const its = selItems(); if (!its.length) return;
+  if (!state.folders.length) return toast('먼저 선물공유 탭에서 공유서랍을 만들어 주세요');
+  openFolderSheet(its);
+};
+
 function render() {
   const its = state.items;
   const active = its.filter(i => status(i) === 'active');
@@ -197,6 +239,7 @@ function render() {
     || (status(a) === 'active' ? (a.expiry || '9999').localeCompare(b.expiry || '9999') : (b.expiry || '').localeCompare(a.expiry || '')));
 
   $('#grid').innerHTML = list.map(cardHTML).join('');
+  updSel();
 
   const empty = $('#empty');
   empty.hidden = list.length > 0;
@@ -213,6 +256,11 @@ function render() {
 
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('.gc');
+  if (b && state.sel) { // 선택 중이면 눌러서 고르기
+    const id = b.dataset.id;
+    if (state.sel.has(id)) state.sel.delete(id); else state.sel.add(id);
+    b.classList.toggle('sel', state.sel.has(id)); updSel(); return;
+  }
   if (b) openFromGrid('#grid', b.dataset.id);
 });
 function matchStatus(i) {
@@ -247,13 +295,14 @@ $('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
 
 /* ───────── 탭 ───────── */
 function showTab(t) {
+  if (state.sel && t !== 'list') setSelecting(false);
   state.tab = t;
   $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#tab-list').hidden = t !== 'list';
   $('#tab-cal').hidden = t !== 'cal';
   $('#tab-set').hidden = t !== 'set';
   $('#tab-fam').hidden = t !== 'fam';
-  $('#fab').hidden = !(t === 'list' || (t === 'fam' && state.folder));
+  $('#fab').hidden = !((t === 'list' && !state.sel) || (t === 'fam' && state.folder));
   if (t === 'cal') renderCal();
   if (t === 'set') renderSettings();
   if (t === 'fam') { renderFamily(); syncNow(); }
@@ -1418,10 +1467,13 @@ async function setFolder(it, code) {
   state.items = await GB.allItems(); render();
 }
 let folderTarget = null;
-function openFolderSheet(it) {
+function openFolderSheet(it) { // it: 기프티콘 하나, 또는 여러 개(배열: 보관함에서 선택)
   folderTarget = it;
+  const many = Array.isArray(it);
+  const cur = many ? (new Set(it.map(i => i.folder || '')).size === 1 ? it[0].folder || '' : null) : it.folder || '';
+  $('#folderSheet h3').textContent = many ? `💝 ${it.length}개를 어느 공유서랍에 넣을까요?` : '💝 어느 공유서랍에 넣을까요?';
   const opts = [{ code: '', name: '넣지 않기 (나만 보기)' }, ...state.folders];
-  $('#folderChoices').innerHTML = opts.map(f => `<label><input type="radio" name="fdc" value="${f.code}" ${(it.folder || '') === f.code ? 'checked' : ''}>
+  $('#folderChoices').innerHTML = opts.map(f => `<label><input type="radio" name="fdc" value="${f.code}" ${cur === f.code ? 'checked' : ''}>
     <span class="t">${f.code ? '💝' : '🔒'}</span><span class="x"><b>${esc(f.name)}</b>${f.code ? `<small>${(f.members || []).map(m => esc(m.nick)).join(', ')}</small>` : ''}</span></label>`).join('');
   $('#folderSheet').showModal();
 }
@@ -1429,6 +1481,17 @@ $('#folderCancel').onclick = () => $('#folderSheet').close();
 $('#folderSave').onclick = async () => {
   const it = folderTarget; if (!it) return;
   const v = (document.querySelector('#folderChoices input:checked') || {}).value || '';
+  if (Array.isArray(it)) { // 여러 개 한꺼번에
+    if (!document.querySelector('#folderChoices input:checked')) return toast('넣을 곳을 골라 주세요');
+    const me = await FAM.me();
+    const others = it.filter(i => !v && i.folder && i.owner && i.owner !== me).length;
+    if (others && !confirm(`다른 사람이 넣은 기프티콘 ${others}개는 공유서랍에서 빼면 내 휴대폰에서도 빠져요. 뺄까요?`)) return;
+    const changed = it.filter(i => (i.folder || '') !== v);
+    for (const x of changed) await setFolder(x, v);
+    $('#folderSheet').close(); setSelecting(false);
+    toast(!changed.length ? '바뀐 게 없어요' : v ? `${changed.length}개를 ${folderName(v)} 공유서랍에 넣었어요 💝` : `${changed.length}개를 공유서랍에서 뺐어요`);
+    return;
+  }
   const own = !it.owner || it.owner === (await FAM.me());
   if (!v && it.folder && !own && !confirm('다른 사람이 넣은 기프티콘이에요. 공유서랍에서 빼면 내 휴대폰에서도 빠져요. 뺄까요?')) return;
   const before = it.folder;
