@@ -782,20 +782,25 @@ function setCatRadio(id) { const r = $(`#fCat input[value="${id}"]`); if (r) r.c
 function autoCat() { if (!catTouched) setCatRadio(guessCat($('#fBrand').value.trim(), $('#fName').value.trim())); }
 $('#fCat').addEventListener('change', () => (catTouched = true));
 $('#fAmt').addEventListener('change', e => { $('#amtBox').hidden = !e.target.checked; $('#priceRow').hidden = e.target.checked; if (e.target.checked) $('#fFace').focus(); });
-// 가격 자동 찾기: 네이버 쇼핑에서 '브랜드 상품명 기프티콘' 가운데 가격(서버 함수 price)
+// 가격 자동 찾기(로그인한 사람만): 제미나이가 구글 검색으로 공식 정가를 찾음(서버 함수 price). '참고용'으로만 채우고 직접 고칠 수 있음
 let priceTouched = false, priceSeq = 0;
-$('#fPrice').addEventListener('input', () => { priceTouched = true; });
+$('#fPrice').addEventListener('input', () => { priceTouched = true; $('#priceNote').textContent = ''; });
+const PRICE_HINT = () => ACC.signedIn() ? '(상품명을 넣으면 정가를 찾아봐요)' : '(로그인하면 정가를 자동으로 찾아줘요)';
 async function findPrice(force) {
-  const brand = $('#fBrand').value.trim(), name = $('#fName').value.trim();
+  const brand = $('#fBrand').value.trim(), name = $('#fName').value.trim(), note = $('#priceNote');
   if ($('#fAmt').checked || name.length < 2 || (!force && (priceTouched || $('#fPrice').value))) return;
-  const seq = ++priceSeq, note = $('#priceNote');
-  note.textContent = '(가격 찾는 중…)';
+  if (!ACC.signedIn()) { if (force) toast('가격 찾기는 로그인하면 쓸 수 있어요 · 직접 넣어도 돼요'); return; }
+  const seq = ++priceSeq;
+  note.textContent = '(정가 찾는 중…)';
   try {
-    const p = await ACC.price(brand, name);
+    const { price: p } = await ACC.price(brand, name);
+    if (seq !== priceSeq || (priceTouched && !force)) return;
+    if (p) { $('#fPrice').value = p; priceTouched = false; note.textContent = '(검색으로 찾은 참고 가격 · 다르면 고쳐주세요)'; }
+    else note.textContent = force ? '(정가를 확실히 못 찾았어요 · 직접 넣어주세요)' : PRICE_HINT();
+  } catch (e) {
     if (seq !== priceSeq) return;
-    if (p) { $('#fPrice').value = p; priceTouched = false; note.textContent = '(네이버 쇼핑 기준 · 다르면 고쳐주세요)'; }
-    else note.textContent = force ? '(가격을 못 찾았어요 · 직접 넣어주세요)' : '(상품명을 넣으면 자동으로 찾아요)';
-  } catch (e) { if (seq === priceSeq) note.textContent = '(지금은 가격을 찾을 수 없어요 · 직접 넣어주세요)'; }
+    note.textContent = e.kind === 'limit' ? '(오늘 가격 찾기를 다 썼어요 · 직접 넣어주세요)' : '(지금은 가격을 찾을 수 없어요 · 직접 넣어주세요)';
+  }
 }
 $('#fName').addEventListener('change', () => findPrice(false));
 $('#fBrand').addEventListener('change', () => { if (!priceTouched) $('#fPrice').value = ''; findPrice(false); });
@@ -829,7 +834,7 @@ function openEdit(item, file, original) {
   $('#fBal').value = editing.isAmount && editing.balance !== editing.face ? editing.balance : '';
   $('#amtBox').hidden = !editing.isAmount;
   $('#fPrice').value = editing.price || ''; priceTouched = !!editing.price; $('#priceRow').hidden = !!editing.isAmount;
-  $('#priceNote').textContent = '(상품명을 넣으면 자동으로 찾아요)';
+  $('#priceNote').textContent = PRICE_HINT();
   $('#fFolderRow').hidden = !state.folders.length;
   $('#fFolder').innerHTML = '<option value="">넣지 않기 (나만 보기)</option>' + state.folders.map(f => `<option value="${f.code}">📁 ${esc(f.name)}</option>`).join('');
   $('#fFolder').value = isNew ? (state.tab === 'fam' && state.folder ? state.folder : '') : (editing.folder || '');

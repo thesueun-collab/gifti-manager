@@ -226,11 +226,19 @@ const ACC = (() => {
   const pushUnsubscribe = endpoint => rpc('push_unsubscribe', { p_endpoint: endpoint });
   // 지금 내 휴대폰들로 알림 보내보기 (알림 받을 날인 기프티콘이 있으면 그 알림, 없으면 시험 알림)
   // 상품 가격 찾기(로그인 없이도 됨) → 숫자 또는 null
+  // 가격 찾기(로그인한 사람만): 제미나이 + 구글 검색으로 공식 정가 → { price, src } (못 찾으면 price null)
   async function price(brand, name) {
-    const r = await fetch(`${BASE}/functions/v1/price?brand=${encodeURIComponent(brand || '')}&name=${encodeURIComponent(name)}`, { headers: { apikey: KEY } });
-    const j = await r.json().catch(() => null);
-    if (!r.ok) throw fail(j, r.status);
-    return j && j.price ? j.price : null;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const r = await fetch(`${BASE}/functions/v1/price`, {
+        method: 'POST', signal: ctl.signal,
+        headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand: brand || '', name }),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw Object.assign(new Error((j && j.error) || 'http_' + r.status), { kind: (j && j.error) || 'http' });
+      return j || {};
+    } finally { clearTimeout(tm); }
   }
   // AI 사진 읽기(로그인한 사람만, 하루 30장) — b64: 바코드를 가린 JPEG
   // 실패하면 kind가 붙은 오류: 'signin'(로그인 필요) · 'limit'(오늘 다 씀) · 'busy'(제미나이 바쁨) 등
