@@ -522,6 +522,15 @@ function openUseView(its, start = 0) {
     if (act === 'close') return shut();
     if (act === 'prev') return go(-1);
     if (act === 'next') return go(1);
+    // 남은 금액이 있는 금액권은 '사용 완료' 대신 얼마 썼는지 묻기
+    if ((act === 'toggle' || act === 'usenext' || act === 'spend') && !it.used && it.isAmount && it.balance > 0) {
+      return openSpend(it, async (_, msg) => {
+        state.items = await GB.allItems();
+        its[i] = state.items.find(x => x.id === it.id) || its[i];
+        show(); toast(msg, 1500);
+        if (act === 'usenext') { if (i === its.length - 1) return setTimeout(shut, 700); setTimeout(() => go(1), 450); }
+      });
+    }
     if (act === 'toggle') {
       await setUsed(it, !it.used); show();
       return toast(it.used ? '사용 완료로 바꿨어요' : '사용 완료를 취소했어요', 1200);
@@ -732,6 +741,7 @@ $('#detBody').addEventListener('click', async e => {
 });
 $('#detUse').onclick = async () => {
   const it = state.items.find(i => i.id === curId);
+  if (!it.used && it.isAmount && it.balance > 0) return openSpend(it);
   it.used = !it.used; it.usedAt = it.used ? GB.todayStr() : null;
   if (!it.used) undoLastUse(it);
   await saveItem(it);
@@ -746,35 +756,43 @@ $('#calGoogle').onclick = () => { const it = state.items.find(i => i.id === curI
 $('#calCancel').onclick = () => $('#calSheet').close();
 
 /* ───────── 금액권 일부 사용 ───────── */
-function openSpend(it) {
+// 금액권 사용: 쓴 금액 입력 또는 전부 사용. done(it, n)이 있으면 그걸로 마무리(바코드 화면 등)
+let spendCtx = null;
+function openSpend(it, done) {
+  spendCtx = { id: it.id, done };
   $('#spendBal').textContent = won(it.balance);
   $('#spendAmt').value = '';
   $('#spendLeft').textContent = '';
   $('#spendSheet').showModal();
   $('#spendAmt').focus();
 }
+const spendItem = () => state.items.find(i => i.id === (spendCtx && spendCtx.id));
 function spendPreview() {
-  const it = state.items.find(i => i.id === curId);
+  const it = spendItem(); if (!it) return;
   const n = toNum($('#spendAmt').value);
   $('#spendLeft').textContent = n ? (n > it.balance ? '남은 금액보다 많아요' : `쓰고 나면 ${won(it.balance - n)} 남아요`) : '';
 }
 $('#spendAmt').addEventListener('input', spendPreview);
-$('#spendAll').onclick = () => { const it = state.items.find(i => i.id === curId); $('#spendAmt').value = it.balance; spendPreview(); };
+$('#spendAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#spendSave').click(); } });
 $('#spendCancel').onclick = () => $('#spendSheet').close();
-$('#spendSave').onclick = async () => {
-  const it = state.items.find(i => i.id === curId);
-  const n = toNum($('#spendAmt').value);
+async function spendCommit(n, all) {
+  const it = spendItem(); if (!it) return;
   if (!n) return toast('쓴 금액을 넣어주세요');
   if (n > it.balance) return toast('남은 금액보다 많아요');
   it.balance -= n;
-  it.uses = [...(it.uses || []), { date: GB.todayStr(), used: n, left: it.balance }];
+  it.uses = [...(it.uses || []), { date: GB.todayStr(), used: n, left: it.balance, ...(all ? { all: true } : {}) }];
   if (it.balance === 0) { it.used = true; it.usedAt = GB.todayStr(); }
   await saveItem(it);
   $('#spendSheet').close();
+  const msg = it.balance ? `${won(n)} 썼어요 · ${won(it.balance)} 남았어요` : '다 썼어요! 사용 완료로 옮겼어요 🎉';
+  const done = spendCtx.done; spendCtx = null;
+  if (done) return done(it, msg);
   await reload();
   openDetail(it.id);
-  toast(it.balance ? `${won(n)} 썼어요 · ${won(it.balance)} 남았어요` : '다 썼어요! 사용 완료로 옮겼어요 🎉');
-};
+  toast(msg);
+}
+$('#spendSave').onclick = () => spendCommit(toNum($('#spendAmt').value), false);
+$('#spendAll').onclick = () => { const it = spendItem(); if (it) spendCommit(it.balance, true); };
 
 /* ───────── 유효기간 연장 ───────── */
 function openExtend(it) {

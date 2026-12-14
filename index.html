@@ -719,10 +719,9 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
   <h3>얼마 썼어요?</h3>
   <p class="hint" style="margin-top:-6px">지금 남은 금액 <b id="spendBal"></b></p>
   <input class="f" id="spendAmt" inputmode="numeric" placeholder="예) 4500">
-  <div class="quick"><button type="button" id="spendAll">남은 금액 전부</button></div>
   <p class="hint" id="spendLeft" style="min-height:1.2em"></p>
-  <button class="btn pri wide" id="spendSave">저장</button>
-  <button class="btn ghost wide" id="spendCancel">닫기</button>
+  <div class="btns grid2"><button class="btn pri" id="spendSave">입력한 금액 사용</button><button class="btn" id="spendAll">전부 사용</button></div>
+  <button class="btn ghost wide" id="spendCancel" style="margin-top:8px">닫기</button>
 </dialog>
 
 <!-- 유효기간 연장 -->
