@@ -126,6 +126,13 @@ const catEmoji = it => CAT[catOf(it)].emoji;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // 저장하면서 가족 공유 기프티콘이면 서버에도 보냄
+// 금액권 '사용 취소': 남은 금액이 0원이면 마지막 사용 기록을 되돌려 다시 쓸 수 있게 함
+function undoLastUse(it) {
+  if (!it.isAmount || it.balance > 0) return;
+  const u = (it.uses || []).slice(-1)[0];
+  if (u) { it.balance = (Number(u.left) || 0) + (Number(u.used) || 0); it.uses = it.uses.slice(0, -1); }
+  else if (it.face) it.balance = it.face;
+}
 async function saveItem(it) { await GB.putItem(it); if (it.folder) FAM.push(it); ACC.push(it); }
 async function removeItem(it) { await GB.delItem(it.id); if (it.folder) FAM.pushDelete(it.folder, it.id); ACC.pushDelete(it); }
 const folderOf = code => state.folders.find(f => f.code === code);
@@ -489,7 +496,7 @@ function openUseView(its, start = 0) {
     it.used = on; it.usedAt = on ? GB.todayStr() : null;
     // 금액권을 다 쓴 걸로 하면 남은 금액을 0으로, 취소하면 방금 쓴 기록을 되돌림
     if (on && it.isAmount && it.balance > 0) { it.uses = [...(it.uses || []), { date: GB.todayStr(), used: it.balance, left: 0, all: true }]; it.balance = 0; }
-    if (!on && it.isAmount) { const u = (it.uses || []).slice(-1)[0]; if (u && u.all) { it.balance = u.used; it.uses = it.uses.slice(0, -1); } }
+    if (!on) undoLastUse(it);
     await saveItem(it);
     state.items = await GB.allItems();
     its[i] = state.items.find(x => x.id === it.id) || it;
@@ -726,6 +733,7 @@ $('#detBody').addEventListener('click', async e => {
 $('#detUse').onclick = async () => {
   const it = state.items.find(i => i.id === curId);
   it.used = !it.used; it.usedAt = it.used ? GB.todayStr() : null;
+  if (!it.used) undoLastUse(it);
   await saveItem(it);
   $('#detDlg').close();
   toast(it.used ? '사용 완료로 옮겼어요 🎉' : '다시 사용 가능으로 옮겼어요');
